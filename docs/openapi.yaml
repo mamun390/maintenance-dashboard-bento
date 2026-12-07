@@ -1,0 +1,289 @@
+openapi: 3.1.0
+info:
+  title: Maintenance Dashboard Live API
+  version: 1.0.0
+  description: REST API for the Editorial Bento Maintenance Dashboard (V21) backed by Supabase Postgres & Storage.
+servers:
+  - url: /api
+paths:
+  /auth/login:
+    post:
+      summary: Sign in with User ID and password (supports legacy V20 SHA-256 upgrade)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginId, password]
+              properties:
+                loginId: { type: string, example: "14395" }
+                password: { type: string, minLength: 4 }
+      responses:
+        '200': { description: Authenticated user profile }
+        '401': { description: Invalid credentials }
+  /auth/logout:
+    post:
+      summary: Sign out current user
+      responses:
+        '200': { description: Signed out }
+  /auth/me:
+    get:
+      summary: Get current authenticated profile
+      responses:
+        '200': { description: Profile details }
+        '401': { description: Unauthenticated }
+  /auth/password:
+    post:
+      summary: Change current user's password (admin, maint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 4 }
+      responses:
+        '200': { description: Password updated }
+  /machines:
+    get:
+      summary: List all active machines with YTD KPI summaries
+      responses:
+        '200': { description: Machine fleet list }
+    post:
+      summary: Create a new machine (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipmentName, assetId]
+              properties:
+                equipmentName: { type: string }
+                assetId: { type: string }
+      responses:
+        '201': { description: Created machine }
+  /machines/{id}:
+    get:
+      summary: Get full machine detail (monthly metrics, downtime events, action plans)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Machine detail payload }
+    patch:
+      summary: Update machine info or targets (admin full; maint oeeManual & plannedWorkPct only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Updated machine }
+    delete:
+      summary: Soft-delete an added machine (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Soft-deleted }
+  /machines/{id}/photo:
+    post:
+      summary: Upload or replace machine photo (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200': { description: Uploaded photo path }
+  /machines/{id}/monthly:
+    put:
+      summary: Upsert monthly operational metrics (admin, maint)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [year, rows]
+              properties:
+                year: { type: integer, example: 2026 }
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    required: [month, runHrs, breakdownHrs, freq, pmPct, costKeur]
+                    properties:
+                      month: { type: integer, minimum: 1, maximum: 12 }
+                      runHrs: { type: number }
+                      breakdownHrs: { type: number }
+                      freq: { type: integer }
+                      pmPct: { type: number }
+                      costKeur: { type: number }
+      responses:
+        '200': { description: Monthly rows saved }
+  /machines/{id}/downtime:
+    post:
+      summary: Log a new downtime event (admin, maint)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, breakdownHrs]
+              properties:
+                eventDate: { type: string, format: date, nullable: true }
+                reason: { type: string }
+                categoryId: { type: integer, nullable: true }
+                breakdownHrs: { type: number }
+      responses:
+        '201': { description: Downtime event created }
+  /downtime/{eventId}:
+    patch:
+      summary: Update a downtime event (admin, maint)
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Updated }
+    delete:
+      summary: Delete a downtime event (admin only)
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Deleted }
+  /machines/{id}/actions:
+    post:
+      summary: Add an Action Focus & Plan row (admin, maint)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '201': { description: Created }
+  /actions/{actionId}:
+    patch:
+      summary: Update an Action Focus & Plan row (admin, maint)
+      parameters:
+        - name: actionId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Updated }
+    delete:
+      summary: Delete an Action Focus & Plan row (admin only)
+      parameters:
+        - name: actionId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Deleted }
+  /categories:
+    get:
+      summary: List active downtime categories
+      responses:
+        '200': { description: Category list }
+    post:
+      summary: Add custom downtime category (admin only)
+      responses:
+        '201': { description: Category added }
+  /categories/{id}:
+    delete:
+      summary: Soft-delete custom category if unused (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Deleted }
+        '409': { description: Category currently in use }
+  /users:
+    get:
+      summary: List users (admin only)
+      responses:
+        '200': { description: User list }
+    post:
+      summary: Create new user ID (admin only)
+      responses:
+        '201': { description: User created }
+  /users/{id}:
+    patch:
+      summary: Update user role or reset password (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated }
+    delete:
+      summary: Delete user account (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Deleted }
+  /audit:
+    get:
+      summary: Query filtered activity history (admin only)
+      responses:
+        '200': { description: Paginated audit entries }
+  /audit/csv:
+    get:
+      summary: Download audit history CSV (admin only)
+      responses:
+        '200': { description: CSV file download }
+  /export/xlsx:
+    get:
+      summary: Download multi-sheet Excel workbook (admin, maint, sup)
+      responses:
+        '200': { description: XLSX binary download }
+  /export/json:
+    get:
+      summary: Download V20-compatible JSON snapshot (admin, maint, sup)
+      responses:
+        '200': { description: JSON snapshot }
+  /import/json:
+    post:
+      summary: Merge/import a V20 JSON snapshot (admin only)
+      responses:
+        '200': { description: Import summary }

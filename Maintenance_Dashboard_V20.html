@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maintenance Dashboard Generator V18</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f5f9;--panel:#fff;--tx:#0f172a;--mu:#64748b;--bd:#cbd5e1;--ac:#0369a1}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--panel:#1e293b;--tx:#f1f5f9;--mu:#94a3b8;--bd:#475569;--ac:#38bdf8}}
+:root[data-theme="dark"]{--bg:#0f172a;--panel:#1e293b;--tx:#f1f5f9;--mu:#94a3b8;--bd:#475569;--ac:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--bd);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.top h1{font-size:16px;margin:0}
+.big{background:#0369a1;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.big:disabled{opacity:.6}
+.sm{background:var(--panel);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:6px}
+.wrap{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;padding:16px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+label{display:block;font-size:11px;color:var(--mu);margin:6px 0 2px}
+input,textarea,select{width:100%;padding:5px 7px;border:1px solid var(--bd);border-radius:6px;background:var(--panel);color:var(--tx);font:inherit;font-size:12px}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tw{overflow-x:auto}
+table.in{border-collapse:collapse;width:100%}
+table.in td,table.in th{padding:2px;font-size:11px;text-align:left}
+table.in input{padding:3px 4px;min-width:52px}
+.prev{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:#e2e8f0;padding:10px}
+#dash{width:900px;background:#f1f5f9;color:#0f172a;padding:14px;font-family:Arial,Helvetica,sans-serif}
+#dash .card{background:#fff;border:1px solid #dbe3ec;border-radius:6px;padding:12px;margin-bottom:12px}
+#dash h4{margin:0 0 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#334155}
+#dash table{border-collapse:collapse;width:100%;font-size:11px}
+#dash th{color:#64748b;font-size:10px;text-align:left;padding:4px}
+#dash td{padding:5px 4px;border-top:1px solid #eef2f6}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.kpi{background:#f8fafc;border:1px solid #dbe3ec;border-radius:8px;padding:10px;text-align:center}
+.kpi .l{font-size:10px;color:#475569}.kpi .v{font-size:22px;font-weight:700;margin:6px 0}.kpi .v small{font-size:10px;font-weight:400;color:#64748b}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.row{display:grid;gap:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border-radius:10px;padding:12px;max-width:96vw;max-height:94vh;overflow:auto;text-align:center}
+.modal img{max-width:100%;height:auto;border:1px solid var(--bd)}
+body{padding-bottom:64px}
+#nbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:2px solid var(--ac);padding:6px 16px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px}
+#nmain{display:flex;align-items:center;gap:8px}
+#ndot{width:10px;height:10px;border-radius:50%;background:#94a3b8;flex:none}
+#nmsg{flex:1;min-width:0;font-weight:600}
+#nbtn{margin:0}
+#nlog{display:none;max-height:170px;overflow:auto;margin-top:6px;border-top:1px solid var(--bd);padding-top:4px}
+#nlog.on{display:block}
+.nl{display:flex;gap:8px;padding:2px 0;font-size:11px}
+.nl b{color:var(--mu);font-weight:400;white-space:nowrap}
+#sbody{text-align:left;min-width:min(900px,90vw)}
+#sbody h3{margin:14px 0 6px;font-size:13px;color:var(--ac)}
+table.sh{border-collapse:collapse;width:100%;font-size:11px}
+table.sh th{background:var(--bg);color:var(--mu);text-align:left;padding:4px 6px;border:1px solid var(--bd);white-space:nowrap}
+table.sh td{padding:3px 6px;border:1px solid var(--bd);white-space:nowrap}
+
+#ubtn{display:none}
+#addm,#delm,#addc{display:none}
+body.r-admin #addm,body.r-admin #delm,body.r-admin #addc{display:inline-block}
+body.r-view #fchg,body.r-view #fdis{display:none!important}
+button.cdel{display:none}
+body.r-admin button.cdel{display:inline-block}
+body.r-admin #ubtn{display:inline-block}
+body.r-maint .x{display:none!important}
+body.r-view #ibtn,body.r-sup #apply,body.r-view #apply,body.r-view #fchg,body.r-view #gen,body.r-view #sheetbtn,body.r-view #xbtn,body.r-sup #pbtn,body.r-view #pbtn,body.r-sup #nbar,body.r-view #nbar,body.r-sup #stat,body.r-view #stat{display:none!important}
+body.r-sup #ed>.panel:not(.psel),body.r-view #ed>.panel:not(.psel){display:none}
+#ubody{text-align:left;min-width:min(760px,90vw)}
+#ubody h3{margin:14px 0 6px;font-size:13px;color:var(--ac)}
+#hbtn{display:none}
+body.r-admin #hbtn{display:inline-block}
+#hlist .sh td{vertical-align:top}
+</style></head>
+<body>
+<div class="top">
+ <h1>Maintenance Dashboard Generator</h1>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="who" style="font-size:12px;font-weight:700"></span><button class="big" id="hbtn" style="background:#6d28d9">📜 History</button><button class="big" id="ubtn" style="background:#0f766e">👥 Users</button><button class="big" id="pbtn" style="background:#475569">🔑 Password</button><button class="big" id="lbtn" style="background:#475569">⏻ Logout</button><span id="stat" style="font-size:12px;color:var(--mu)"></span><button class="big" id="fbtn" style="background:#b45309">🔗 Connect Data File</button><button class="big" id="fchg" style="background:#475569;display:none">📁 Change file</button><button class="big" id="fdis" style="background:#b91c1c;display:none">⛔ Disconnect file</button><button class="big" id="xbtn" style="background:#475569">⬇ Export</button><button class="big" id="ibtn" style="background:#475569">⬆ Import</button><input type="file" id="ifile" accept=".json,application/json" style="display:none"><button class="big" id="sheetbtn" style="background:#7e22ce">📋 Data Sheet</button><button class="big" id="apply" style="background:#15803d">✔ Confirm &amp; Apply Data</button><button class="big" id="gen">Generate Image (PNG)</button></div>
+</div>
+<div id="nbar"><div id="nmain"><span id="ndot"></span><span id="nmsg">Online save status: nothing saved yet in this session</span><button class="sm" id="nbtn" type="button">Status log ▲</button></div><div id="nlog"></div></div>
+<div class="wrap">
+ <div id="ed">
+  <div class="panel psel" style="border:2px solid var(--ac)"><h3>Select Equipment (<span id="mcnt">7</span> machines, each has its own data)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="msel" style="font-size:14px;font-weight:700;padding:8px;flex:1;min-width:200px"></select><button class="big" id="addm" type="button" style="background:#15803d;white-space:nowrap">+ Add machine</button><button class="big" id="delm" type="button" style="background:#b91c1c;white-space:nowrap">🗑 Delete machine</button></div></div>
+  <div class="panel"><h3>Machine</h3>
+   <label>Dashboard title</label><input id="title" value="Maintenance Dashboard">
+   <label>Subtitle</label><input id="sub" value="Blister Machine 1 (SLPBM001) | Packaging / Blister Line — Performance Review (2026)">
+   <div class="g2"><div><label>Badge text</label><input id="badge" value="BLISTER M/C 1 - SLPBM001"></div><div><label>Equipment name</label><input id="eq" value="Blister Machine 1 (Hoonga)"></div>
+   <div><label>Asset ID</label><input id="aid" value="SLPBM001 (Blister-1)"></div><div><label>Equipment type</label><input id="etype" value="BLISTER PACKAGING MACHINE"></div>
+   <div><label>Area / Line</label><input id="area" value="Blister Packaging Line 1"></div><div><label>Criticality</label><input id="crit" value="High"></div>
+   <div><label>Owner</label><input id="owner" value="Maintenance &amp; Production"></div><div><label>Year label</label><input id="yr" value="2026"></div></div>
+   <label>Machine photo (optional)</label><input type="file" id="photo" accept="image/*">
+   <label>Data source footer</label><input id="foot" value="Data source: Blister Machine 1.xlsx (SLPBM001, 2026)">
+  </div>
+  <div class="panel"><h3>Monthly data — MTBF = Run hrs ÷ Freq, MTTR = Breakdown hrs ÷ Freq (Freq 0 = 1 when the month has data)</h3><div class="tw"><table class="in" id="mt"></table></div></div>
+  <div class="panel"><h3>Downtime log — add each event one by one</h3><div class="tw"><table class="in" id="dt"><thead><tr><th>Date</th><th>Reason</th><th>Category</th><th>B. Hour (hrs)</th><th></th></tr></thead><tbody id="dtb"></tbody></table></div><datalist id="catl"><option value="Mechanical"><option value="Electrical"><option value="Pneumatic"><option value="Operational"><option value="Material"><option value="Utility"><option value="Planned Stop"><option value="Others"></datalist><button type="button" class="sm" id="addD">+ Add downtime entry</button><p style="font-size:11px;color:var(--mu);margin:6px 0 0">Entries with the same cause name are added together automatically in Top Downtime Causes.</p></div>
+  <div class="panel"><h3>Downtime by cause — fixed list (auto-calculated, cannot be edited)</h3><div class="tw"><table class="in" id="cst"></table></div><button type="button" class="sm" id="addc" style="margin-top:6px">+ Add category</button><p style="font-size:11px;color:var(--mu);margin:6px 0 0">Hours = sum of B. Hour from the log rows whose Category matches the cause. Only Admin can add or delete categories.</p></div>
+  <div class="panel"><h3>Action Focus &amp; Plan</h3><div class="tw"><table class="in" id="at"><thead><tr><th>Issue / Item</th><th>Action</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody id="atb"></tbody></table></div><button type="button" class="sm" id="addA">+ Add action row</button></div>
+  <div class="panel"><h3>Targets &amp; work ratio</h3>
+   <div class="g2">
+   <div><label>MTBF target (h)</label><input id="tm" type="number" value="364"></div>
+   <div><label>MTTR target (h)</label><input id="tr" type="number" value="5"></div>
+   <div><label>PM adherence target (%)</label><input id="tp" type="number" value="90"></div>
+   <div><label>Cost target (k€)</label><input id="tc" type="number" value="35"></div>
+   <div><label>OEE target (%)</label><input id="to" type="number" value="65"></div>
+   <div><label>OEE (%) — enter manually</label><input id="oo" type="number" step="any" value="53.09" placeholder="blank = auto"></div>
+   <div><label>Planned work (%)</label><input id="pw" type="number" value="72"></div>
+   <div><label>Emergency work = 100 − planned</label><input id="ew" disabled></div>
+   </div></div>
+ </div>
+ <div class="prev"><div id="dash"></div></div>
+</div>
+<div class="modal" id="smodal"><div class="box"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Data Sheet — confirmed data (all machines)</b><span><select id="shsel" style="width:auto;font-size:13px;padding:6px;margin-right:6px"></select><button class="big" id="sdl" style="background:#15803d">⬇ Download Excel (.xlsx)</button> <button class="big" id="sclose">Close</button></span></div><div id="sbody"></div></div></div>
+<div class="modal" id="modal"><div class="box"><p id="mmsg" style="margin:0 0 8px;font-size:13px"></p><img id="mimg" alt="Dashboard"><p><button class="big" id="mclose">Close</button></p></div></div>
+<div class="modal on" id="login" style="z-index:50;background:var(--bg)"><div class="box" style="width:min(360px,94vw);text-align:left"><h2 style="margin:0 0 2px;font-size:18px">Maintenance Dashboard</h2><p style="margin:0 0 8px;color:var(--mu);font-size:12px">Sign in to continue</p><label>User ID</label><input id="lid" autocomplete="username"><label>Password</label><input id="lpw" type="password" autocomplete="current-password"><p id="lerr" style="color:#dc2626;font-size:12px;min-height:16px;margin:8px 0 6px"></p><button class="big" id="lgo" style="width:100%" type="button">Sign in</button><p id="lhint" style="font-size:11px;color:var(--mu);margin:10px 0 0"></p><p style="font-size:11px;color:var(--mu);margin:8px 0 0">New PC? <button class="sm" id="lload" type="button" style="margin:0">Load data file</button><input type="file" id="lfile" accept=".json,application/json" style="display:none"></p></div></div>
+<div class="modal" id="umodal"><div class="box" style="text-align:left"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><b style="font-size:15px">User access — IDs &amp; levels</b><button class="big" id="uclose" type="button">Close</button></div><div id="ubody">
+<ul style="font-size:11px;line-height:1.7;color:var(--mu);margin:8px 0;padding-left:16px"><li><b>Admin</b> — creates user IDs, full edit &amp; delete, machine info, targets, adds/deletes machines and downtime categories.</li><li><b>Maintenance</b> — data input only (monthly data, downtime log, actions); can load / connect the data file; cannot delete rows or change machine info / targets.</li><li><b>Supervisor</b> — views dashboard, generates PNG, opens Data Sheet, can load / connect the data file; cannot edit.</li><li><b>Viewer</b> — dashboard view only (cannot load a data file after sign-in).</li></ul>
+<div class="tw" id="ulist"></div>
+<h3>Create new ID</h3><div class="g2"><div><label>User ID</label><input id="nuid" autocomplete="off"></div><div><label>Name</label><input id="nun" autocomplete="off"></div><div><label>Password (min 4)</label><input id="nupw" type="password" autocomplete="new-password"></div><div><label>Access level</label><select id="nurole"><option value="maint">Maintenance</option><option value="sup">Supervisor</option><option value="view">Viewer</option><option value="admin">Admin</option></select></div></div><button class="big" id="nuadd" type="button" style="margin-top:10px;background:#15803d">+ Create ID</button></div></div></div>
+<div class="modal" id="pmodal"><div class="box" style="width:min(340px,94vw);text-align:left"><b style="font-size:15px">Change my password</b><label>Current password</label><input id="pold" type="password" autocomplete="current-password"><label>New password (min 4)</label><input id="pnew" type="password" autocomplete="new-password"><label>Repeat new password</label><input id="pnew2" type="password" autocomplete="new-password"><p id="perr" style="color:#dc2626;font-size:12px;min-height:16px;margin:8px 0"></p><div style="display:flex;gap:8px"><button class="big" id="pok" type="button" style="background:#15803d">Save</button><button class="big" id="pcancel" type="button" style="background:#475569">Cancel</button></div></div></div>
+<div class="modal" id="hmodal"><div class="box" style="text-align:left;width:min(1100px,96vw)"><div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Activity history — all users (newest first)</b><span><button class="big" id="hcsv" type="button" style="background:#15803d">⬇ Download CSV</button> <button class="big" id="hclose" type="button">Close</button></span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px"><select id="hu"></select><select id="ha"></select><select id="hm"></select><input id="hq" placeholder="Search…"></div><div id="hinfo" style="font-size:11px;color:var(--mu);margin:6px 0"></div><div class="tw" id="hlist" style="text-align:left"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var USERS=[],UTS=0,ROLE=null,USER=null,HIST=[],HDIRTY=false;
+function ef(run,bh,f){f=+f||0;return f>0?f:((+run||+bh)?1:0)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var D=[[468,0,83.2,0,1],[650.68,28.5,85,0,2],[418.48,0,88.5,0,1],[331.25,23,90,95,5],[417.48,8.34,91.5,95,3],[374.4,9.66,93,0,3],[486.04,14.8,94.2,10,4],[699.21,13.59,95,0,3],[383,0,95.5,0,1],[305.01,10.02,96,20,3],[0,0,0,0,0],[0,0,0,0,0]];
+$('mt').innerHTML='<tr><th>Mo</th><th>Run hrs</th><th>Breakdown hrs</th><th>PM %</th><th>Cost k€</th><th>Freq (no. of BD)<br><span style="font-weight:400;color:var(--mu)">0 counts as 1</span></th><th>MTBF / MTTR (calc)</th></tr>'+M.map(function(m,i){return '<tr><td><b>'+m+'</b></td>'+D[i].map(function(v,j){return '<td><input type="number" step="any" data-r="'+i+'" data-c="'+j+'" value="'+v+'"></td>'}).join('')+'<td class="cm" data-i="'+i+'" style="font-size:11px;white-space:nowrap"></td></tr>'}).join('');
+function mkTable(){
+$('mt').innerHTML='<tr><th>Mo</th><th>Run hrs</th><th>Freq (no. of BD)<br><span style="font-weight:400;color:var(--mu)">0 counts as 1</span></th><th style="color:#15803d">MTBF (calc)</th><th>Breakdown hrs</th><th style="color:#c2410c">MTTR (calc)</th><th>PM %</th><th>Cost k€</th></tr>'+M.map(function(m,i){var d=D[i],f2=d[5]!==undefined?d[5]:d[4];function c(j,v){return '<td><input type="number" step="any" data-r="'+i+'" data-c="'+j+'" value="'+v+'"></td>'}return '<tr><td><b>'+m+'</b></td>'+c(0,d[0])+'<td><input type="number" step="any" data-r="'+i+'" data-c="4" value="'+d[4]+'"><input type="hidden" data-r="'+i+'" data-c="5" value="'+d[4]+'"></td>'+'<td class="cm1" data-i="'+i+'" style="font-weight:700;color:#15803d"></td>'+c(1,d[1])+'<td class="cm2" data-i="'+i+'" style="font-weight:700;color:#c2410c"></td>'+c(2,d[2])+c(3,d[3])+'</tr>'}).join('')+'<tr style="background:var(--bg)"><td><b>YTD</b></td><td id="s0"></td><td id="s4"></td><td id="sm" style="font-weight:700;color:#15803d"></td><td id="s1"></td><td id="sr" style="font-weight:700;color:#c2410c"></td><td></td><td></td></tr>'}
+mkTable();
+function upCalc(){var s0=0,s1=0,s4=0,s5=0;
+document.querySelectorAll('input[data-c="4"]').forEach(function(e){var h=document.querySelector('input[data-r="'+e.dataset.r+'"][data-c="5"]');if(h)h.value=e.value});
+document.querySelectorAll('td.cm1').forEach(function(t){var i=+t.dataset.i,run=num_cell(i,0),f=ef(run,num_cell(i,1),num_cell(i,4));s0+=run;s4+=f;t.textContent=f?(run/f).toFixed(1):'—'});
+document.querySelectorAll('td.cm2').forEach(function(t){var i=+t.dataset.i,bh=num_cell(i,1),f=ef(num_cell(i,0),bh,num_cell(i,4));s1+=bh;s5+=f;t.textContent=f?(bh/f).toFixed(2):'—'});
+$('s0').textContent=s0.toFixed(1);$('s4').textContent=s4;$('sm').textContent=s4?(s0/s4).toFixed(1):'—';$('s1').textContent=s1.toFixed(1);$('sr').textContent=s5?(s1/s5).toFixed(2):'—'}
+var OWN=['Maintenance','Production','Procurement','Engineering'],STS=['Ongoing','Planned','On Time'];
+function vd(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:''}
+function fmtD(s){if(!vd(s))return '';var p=s.split('-');return (+p[2])+' '+M[+p[1]-1]+" '"+p[0].slice(2)}
+var BASE=['Sealing','Eyemark Roller','Punching Station','Feeder','Camera','Forming Station','Perforation','Embossing','Compressed Air Line','Lifter','Discharge Wheel','Mechanical','pusher Blade problem','Printing problem'],CAUSES=BASE.slice(),CX={};
+function ckey(n){return String(n).trim().toLowerCase()}
+function isBase(n){return BASE.some(function(b){return ckey(b)===ckey(n)})}
+function rebuildCauses(){var l=Object.keys(CX).map(function(k){return CX[k]}).filter(function(c){return !c.d}).sort(function(a,b){return a.t-b.t||(a.n<b.n?-1:1)});CAUSES.length=0;BASE.forEach(function(n){CAUSES.push(n)});l.forEach(function(c){CAUSES.push(c.n)})}
+function saveCX(){try{localStorage.setItem('mdash_cx',JSON.stringify(CX))}catch(e){}}
+function mergeCX(c){var ch=0;if(Array.isArray(c)){var o={};c.forEach(function(x){if(typeof x==='string'&&x.trim()&&!isBase(x))o[ckey(x)]={n:x.trim(),t:1,d:0}});c=o}
+ if(c&&typeof c==='object')Object.keys(c).forEach(function(k){var v=c[k];if(!v||typeof v.n!=='string'||isBase(v.n))return;if(!CX[k]||(v.t||0)>(CX[k].t||0)){CX[k]={n:v.n,t:v.t||0,d:v.d?1:0};ch++}});
+ if(ch){rebuildCauses();saveCX()}return ch}
+try{mergeCX(JSON.parse(localStorage.getItem('mdash_causes')||'[]'))}catch(e){}
+try{mergeCX(JSON.parse(localStorage.getItem('mdash_cx')||'{}'))}catch(e){}
+function copts(v,lab){var l=CAUSES.slice();return '<option value="">'+(lab||'Select cause')+'</option>'+l.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')+(can('addm')?'<option value="__add__">\u2795 Add new category\u2026</option>':'')}
+function mkCS(){$('cst').innerHTML='<tr><th>Cause name (fixed)</th><th>Hours (auto)</th><th></th></tr>'+CAUSES.map(function(n,i){var cx=CX[ckey(n)];return '<tr><td style="font-weight:700;padding:3px 6px">'+esc(n)+'</td><td id="cs'+i+'" style="padding:3px 6px">0.00</td><td style="padding:3px 6px">'+(cx&&!cx.d?'<button type="button" class="sm cdel" data-n="'+esc(n)+'" style="margin:0" title="Delete this category">\u2715</button>':'')+'</td></tr>'}).join('')+'<tr><td style="font-weight:700;padding:3px 6px">Total</td><td id="cst_t" style="font-weight:700;padding:3px 6px">0.00</td><td></td></tr>'}
+function upCS(){if(!$('cs0'))return;var t=0,sums={};readD().forEach(function(e){var k=(e.k||'').trim();if(k)sums[k]=(sums[k]||0)+(parseFloat(e.b)||0)});CAUSES.forEach(function(n,i){var v=sums[n]||0;t+=v;$('cs'+i).textContent=v.toFixed(2)});$('cst_t').textContent=t.toFixed(2)}
+function refreshCatSelects(){Array.prototype.forEach.call(document.querySelectorAll('#dtb .dk'),function(sel){var v=sel.value;sel.innerHTML=copts(v,'Select category');sel.value=(v&&CAUSES.indexOf(v)>=0)?v:''})}
+function refreshCauses(){mkCS();refreshCatSelects();upCS();try{render()}catch(e){}}
+function catUse(n){var k=ckey(n),c=0,ms=[];S.forEach(function(o,i){if(o.del)return;var L=(i===cur)?readD():(o.causes||[]);var u=L.filter(function(e){return ckey(e.k||e.c||'')===k}).length;if(u){c+=u;ms.push(ml(i))}});return {c:c,ms:ms}}
+function delCategory(n){
+ if(!can('addm'))return;
+ var k=ckey(n);
+ if(!CX[k]||CX[k].d){alert('Only categories added by Admin can be deleted');return}
+ var u=catUse(n);
+ if(u.c){alert('Cannot delete \u201c'+n+'\u201d \u2014 it is used in '+u.c+' downtime entr'+(u.c>1?'ies':'y')+':\n'+u.ms.join('\n')+'\n\nChange or remove those entries first.');return}
+ if(!confirm('Delete category \u201c'+n+'\u201d?\n\nIt will be removed from the Category list and from \u201cDowntime by cause\u201d for ALL machines.'))return;
+ CX[k]={n:CX[k].n,t:Date.now(),d:1};saveCX();rebuildCauses();refreshCauses();
+ logEv('Category deleted','Deleted downtime category \u201c'+n+'\u201d');
+ notify('Downtime category \u201c'+n+'\u201d deleted','warn')}
+$('cst').addEventListener('click',function(e){var t=e.target;if(t.classList&&t.classList.contains('cdel'))delCategory(t.getAttribute('data-n'))});
+function addCategory(sel){
+ if(!can('addm')){if(sel)sel.value='';return null}
+ var nm=prompt('Add a new downtime category\n\nThe name will appear in the Category list and in \u201cDowntime by cause \u2014 fixed list\u201d for ALL machines.\n\nCategory name:','');
+ if(nm===null){if(sel)sel.value='';return null}
+ nm=nm.trim().replace(/\s+/g,' ');
+ if(!nm){alert('Category name is required');if(sel)sel.value='';return null}
+ if(nm.length>40){alert('Category name is too long (max 40 characters)');if(sel)sel.value='';return null}
+ var ex=CAUSES.filter(function(c){return c.toLowerCase()===nm.toLowerCase()})[0];
+ if(ex){alert('Category \u201c'+ex+'\u201d already exists');if(sel)sel.value=ex;return ex}
+ CX[ckey(nm)]={n:nm,t:Date.now(),d:0};saveCX();rebuildCauses();refreshCauses();
+ if(sel){sel.value=nm;upCS();markDirty()}
+ logEv('Category added','Added downtime category \u201c'+nm+'\u201d');
+ notify('Downtime category \u201c'+nm+'\u201d added','ok');
+ return nm}
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('dk')&&t.value==='__add__')addCategory(t)});
+mkCS();
+function opts(l,v){return l.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>'}).join('')}
+function dRow(d){d=d||{};if((d.b===undefined||d.b==='')&&d.h!==undefined&&d.h!=='')d.b=d.h;if(!d.k&&d.c)d.k=d.c;return '<tr><td><input class="dd" type="date" value="'+esc(vd(d.d))+'" style="min-width:125px"><div class="df" style="font-size:11px;font-weight:700;color:var(--ac)">'+esc(fmtD(d.d))+'</div></td><td><input class="dr" value="'+esc(d.r||'')+'" placeholder="Reason" style="min-width:130px"></td><td><select class="dk" style="min-width:140px">'+copts(d.k,'Select category')+'</select></td><td><input class="db" type="number" step="any" value="'+esc(d.b===undefined?'':d.b)+'" placeholder="hrs" style="min-width:80px"></td><td><button type="button" class="sm x" style="margin:0">✕</button></td></tr>'}
+function aRow(a){a=a||{};return '<tr><td><input class="ai" value="'+esc(a.i||'')+'" placeholder="Issue" style="min-width:90px"></td><td><input class="aa" value="'+esc(a.a||'')+'" placeholder="Action" style="min-width:140px"></td><td><select class="ao">'+opts(OWN,a.o||'Maintenance')+'</select></td><td><select class="as">'+opts(STS,a.s||'Ongoing')+'</select></td><td><button type="button" class="sm x" style="margin:0">✕</button></td></tr>'}
+function readD(){return Array.prototype.map.call($('dtb').rows,function(r){return {d:r.querySelector('.dd').value,r:r.querySelector('.dr').value,k:r.querySelector('.dk').value,b:r.querySelector('.db').value}})}
+function readA(){return Array.prototype.map.call($('atb').rows,function(r){return {i:r.querySelector('.ai').value,a:r.querySelector('.aa').value,o:r.querySelector('.ao').value,s:r.querySelector('.as').value}})}
+$('dtb').innerHTML=[{d:'Jan–Oct',c:'Sealing',h:32.35},{d:'Jan–Oct',c:'Forming Station',h:19.69},{d:'Jan–Oct',c:'Eyemark Roller',h:13.91},{d:'Jan–Oct',c:'Discharge Wheel',h:13.72},{d:'Jan–Oct',c:'Perforation',h:10.33},{d:'Jan–Oct',c:'Camera',h:3.82}].map(function(x){return dRow(x)}).join('');
+$('atb').innerHTML=[{i:'Sealing (32.35h)',a:'New Sealing plate (Seclo) & alignment',o:'Maintenance',s:'Ongoing'},{i:'Forming (19.69h)',a:'Forming plate & foil sensor check',o:'Maintenance',s:'Ongoing'},{i:'Eyemark (13.91h)',a:'Eyemark Roller change & calibration',o:'Production',s:'Planned'},{i:'Perforation (10.33h)',a:'Cutter / perforation blade inspection',o:'Maintenance',s:'On Time'},{i:'Spares & Spring',a:'Disk Spring & Spare Purchase order',o:'Procurement',s:'Ongoing'}].map(function(x){return aRow(x)}).join('');
+var photo='',pphoto='',dirty=false;
+function markDirty(){dirty=true;var s=$('stat');s.textContent='Unapplied changes — click Confirm';s.style.color='#d97706'}
+$('photo').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,560/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pphoto=c.toDataURL('image/jpeg',.7);markDirty()};im.src=r.result};r.readAsDataURL(f)};
+function num(id){var v=parseFloat($(id).value);return isNaN(v)?0:v}
+function st(v,t,hi){var ok=hi?v>=t:v<=t,w=hi?v>=t*.8:v<=t*1.25;return ok?['On Track','#16a34a']:w?['Watch','#d97706']:['Action','#dc2626']}
+function line(vals,labs,tgt,col,ymax,lbl){
+ var W=200,H=150,L=26,B=18,T=12,R=6,n=vals.length;if(!n)return '<svg width="'+W+'" height="'+H+'"></svg>';
+ var mx=Math.max(ymax||0,Math.max.apply(null,vals),tgt)*1.12||1;
+ var X=function(i){return L+(n<2?(W-L-R)/2:i*(W-L-R)/(n-1))},Y=function(v){return T+(H-T-B)*(1-v/mx)};
+ var s='<svg width="'+W+'" height="'+H+'" font-family="Arial" font-size="8">';
+ for(var g=0;g<=4;g++){var gv=mx*g/4,gy=Y(gv);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="#eef2f6"/><text x="'+(L-3)+'" y="'+(gy+3)+'" text-anchor="end" fill="#64748b">'+Math.round(gv)+'</text>'}
+ s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(tgt)+'" y2="'+Y(tgt)+'" stroke="#475569" stroke-dasharray="4 3"/><text x="'+(W-R)+'" y="'+(Y(tgt)-3)+'" text-anchor="end" fill="#475569">'+esc(lbl)+'</text>';
+ s+='<polyline fill="none" stroke="'+col+'" stroke-width="2" points="'+vals.map(function(v,i){return X(i)+','+Y(v)}).join(' ')+'"/>';
+ vals.forEach(function(v,i){s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="2.5" fill="'+col+'"/><text x="'+X(i)+'" y="'+(Y(v)-5)+'" text-anchor="middle" fill="#0f172a" font-size="7">'+(Math.round(v*10)/10)+'</text><text x="'+X(i)+'" y="'+(H-5)+'" text-anchor="middle" fill="#64748b">'+labs[i]+'</text>'});
+ return s+'</svg>'}
+function render(){
+ $('ew').value=100-num('pw');dirty=false;var s0=$('stat');if(s0){s0.textContent='Data applied ✓';s0.style.color='#15803d'}
+ var rows=M.map(function(m,i){var r=[];for(var j=0;j<6;j++)r.push(num_cell(i,j));var fe=ef(r[0],r[1],r[4]);return {m:m,mtbf:fe?+(r[0]/fe).toFixed(2):0,mttr:fe?+(r[1]/fe).toFixed(2):0,pm:r[2],cost:r[3],bd:fe,bd2:fe,fr:+r[4]||0,run:r[0],bh:r[1]}}).filter(function(r){return r.run||r.bh||r.pm||r.cost||r.bd||r.bd2});
+ var n=rows.length||1,sum=function(k){return rows.reduce(function(a,r){return a+r[k]},0)};
+ var aM=sum('bd')?+(sum('run')/sum('bd')).toFixed(1):0,aR=sum('bd2')?+(sum('bh')/sum('bd2')).toFixed(2):0,aC=+(sum('cost')/n).toFixed(1),bd=sum('fr');
+ var agg={},order=[];readD().forEach(function(e){var n=(e.k||'').trim(),h=parseFloat(e.b)||0;if(!n||CAUSES.indexOf(n)<0)return;var key=n.toLowerCase();if(!agg[key]){agg[key]={c:n,h:0};order.push(key)}agg[key].h+=h});var cs=CAUSES.map(function(n,ix){var a=agg[n.toLowerCase()];return {c:n,h:a?+a.h.toFixed(2):0,ix:ix}}).sort(function(a,b){return b.h-a.h||a.ix-b.ix});
+ var tot=cs.reduce(function(a,c){return a+c.h},0),cum=0;
+ var auto=+((aM/(aM+aR||1))*.88*.98*100).toFixed(2),oee=$('oo').value!==''?num('oo'):auto;
+ var tgM=num('tm'),tgR=num('tr'),tgP=num('tp'),tgC=num('tc');
+ var K=[['OEE',oee,'%',st(oee,num('to'),1)],['MTBF ('+esc($('yr').value)+' Avg)',aM,'hrs',st(aM,tgM,1)],['MTTR ('+esc($('yr').value)+' Avg)',aR,'hrs',st(aR,tgR,0)],['Maint. Cost Avg',aC,'k€',st(aC,tgC,0)],['Total Downtime',+tot.toFixed(2),'hrs',tot>0?['Action','#dc2626']:['On Track','#16a34a']],['Breakdowns',bd,'events',bd>n*2?['Watch','#d97706']:['On Track','#16a34a']]];
+ var labs=rows.map(function(r){return r.m}),rng=(labs[0]||'')+' – '+(labs[labs.length-1]||'');
+ var BC=['#c8242b','#d9531e','#ee7d1a','#f0a21c','#e7b416','#3b9be8','#8b5cf6','#64748b'];
+ var mxh=cs.length?cs[0].h:1,cum2=0;
+ var csn=cs.filter(function(c){return c.h>0});
+ var causeBars=csn.slice(0,5).map(function(c,i){cum2+=c.h;return '<tr><td style="width:90px">'+esc(c.c)+'</td><td style="width:200px"><div style="display:flex;align-items:center;gap:4px"><div style="height:14px;width:'+Math.max(2,(mxh?c.h/mxh:0)*150)+'px;background:'+BC[i%BC.length]+'"></div><span>'+c.h.toFixed(2)+'</span></div></td><td>'+(tot?(c.h/tot*100).toFixed(1):0)+'%</td><td>'+(tot?(cum2/tot*100).toFixed(1):0)+'%</td></tr>'}).join('');if(!causeBars)causeBars='<tr><td colspan="4" style="color:#64748b">No downtime recorded</td></tr>';
+ var acts=readA().filter(function(a){return a.i.trim()}).map(function(a){return [a.i.trim(),a.a,a.o,a.s]});
+ var sc={'Ongoing':'#0369a1','Planned':'#c2680a','On Time':'#15803d'};
+ var actRows=acts.map(function(a){return '<tr><td>'+esc(a[0])+'</td><td>'+esc(a[1]||'')+'</td><td>'+esc(a[2]||'')+'</td><td style="color:'+(sc[a[3]]||'#334155')+';font-weight:700">'+esc(a[3]||'')+'</td></tr>'}).join('');
+ var pw=num('pw'),ew=100-pw,ang=pw/100*360,rad=function(a){return (a-90)*Math.PI/180},arc=function(a0,a1,c){var r=40,x0=50+r*Math.cos(rad(a0)),y0=50+r*Math.sin(rad(a0)),x1=50+r*Math.cos(rad(a1)),y1=50+r*Math.sin(rad(a1));return '<path d="M'+x0+' '+y0+' A'+r+' '+r+' 0 '+((a1-a0)>180?1:0)+' 1 '+x1+' '+y1+'" fill="none" stroke="'+c+'" stroke-width="16"/>'};
+ var donut='<svg width="110" height="110" viewBox="0 0 100 100">'+(pw>=100?'<circle cx="50" cy="50" r="40" fill="none" stroke="#16a34a" stroke-width="16"/>':pw<=0?'<circle cx="50" cy="50" r="40" fill="none" stroke="#dc2626" stroke-width="16"/>':arc(0,ang,'#16a34a')+arc(ang,360,'#dc2626'))+'<text x="50" y="54" text-anchor="middle" font-size="14" font-weight="700" font-family="Arial">'+pw+'%</text></svg>';
+ var t0=csn[0],t1=csn[1],t2=csn[2],p2=tot&&t0&&t1?((t0.h+t1.h)/tot*100).toFixed(1):'0';
+ var ok=aR<=tgR&&aC<=tgC;
+ $('dash').innerHTML=
+ '<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:26px;font-weight:700">'+esc($('title').value)+'</div><div style="font-size:12px;margin-top:4px">'+esc($('sub').value)+'</div></div><div style="background:#0369a1;color:#fff;border-radius:16px;padding:10px 22px;font-weight:700;font-size:12px;text-align:center;max-width:190px">'+esc($('badge').value)+'</div></div>'+
+ '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px"><div class="card"><h4 style="text-align:center">Equipment Overview — '+esc($('eq').value)+'</h4><div style="height:170px;display:flex;align-items:center;justify-content:center">'+(photo?'<img src="'+photo+'" style="max-width:100%;max-height:170px">':'<svg width="260" height="130" viewBox="0 0 300 150"><rect x="20" y="30" width="260" height="90" rx="6" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/><rect x="80" y="45" width="40" height="60" fill="#0284c7" opacity=".8"/><circle cx="150" cy="75" r="20" fill="#64748b"/><rect x="190" y="50" width="70" height="50" fill="#94a3b8"/></svg>')+'</div></div>'+
+ '<div class="card"><h4>Asset Information</h4><table><tr><td>Asset ID</td><td><b>'+esc($('aid').value)+'</b></td></tr><tr><td>Equipment Type</td><td><b>'+esc($('etype').value)+'</b></td></tr><tr><td>Area / Line</td><td><b>'+esc($('area').value)+'</b></td></tr><tr><td>Criticality</td><td><b style="color:#b91c1c">'+esc($('crit').value)+'</b></td></tr><tr><td>Owner</td><td><b>'+esc($('owner').value)+'</b></td></tr></table></div></div>'+
+ '<div class="card"><h4>KPI Summary</h4><div class="kpis">'+K.map(function(k){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+' <small>'+k[2]+'</small></div><div style="font-size:10px"><span class="dot" style="background:'+k[3][1]+'"></span>'+k[3][0]+'</div></div>'}).join('')+'</div></div>'+
+ '<div class="card"><h4>Performance Trends ('+rng+' '+esc($('yr').value)+')</h4><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+
+ [['MTBF (hrs)','mtbf',tgM,'#15803d','Target: '+tgM+' hrs'],['MTTR (hrs)','mttr',tgR,'#c2410c','Target ≤ '+tgR+' hrs'],['PM Adherence (%)','pm',tgP,'#0369a1','Target ≥ '+tgP+'%'],['Maintenance Cost (k€)','cost',tgC,'#7e22ce','Target ≤ '+tgC+' k€']].map(function(c,i){return '<div><div style="text-align:center;font-size:11px;font-weight:700">'+c[0]+'</div>'+line(rows.map(function(r){return r[c[1]]}),labs,c[2],c[3],i==2?100:0,c[4])+'</div>'}).join('')+'</div></div>'+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="card"><h4>Top Downtime Causes ('+esc($('yr').value)+' YTD — '+tot.toFixed(2)+' hrs)</h4><table><tr><th>Cause</th><th>Downtime (hrs)</th><th>% of Total</th><th>Cum. %</th></tr>'+causeBars+'</table></div>'+
+ '<div class="card"><h4>Action Focus &amp; Plan</h4><table><tr><th>Issue / Item</th><th>Action</th><th>Owner</th><th>Status</th></tr>'+actRows+'</table></div></div>'+
+ '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px"><div class="card"><h4>Key Takeaways</h4><ul style="margin:0;padding-left:16px;font-size:11px;line-height:1.7"><li>'+(t0&&t1?'<b>'+esc(t0.c)+'</b> ('+t0.h+' hrs) and <b>'+esc(t1.c)+'</b> ('+t1.h+' hrs) drive <b>'+p2+'%</b> of downtime.':(t0?'<b>'+esc(t0.c)+'</b> ('+t0.h+' hrs) is the only cause with recorded downtime.':'Add downtime causes to see takeaways.'))+'</li><li>MTTR avg (<b>'+aR+' hrs</b>) and Cost avg (<b>'+aC+' k€</b>) are <b style="color:'+(ok?'#15803d':'#b91c1c')+'">'+(ok?'within target limits':'above target limits')+'</b>.</li><li>Focus on '+(function(){var n=[t0,t1,t2].filter(Boolean).map(function(c){return esc(c.c)});return n.length?n.slice(0,-1).join(', ')+(n.length>1?' and ':'')+n[n.length-1]:'—'})()+'.</li></ul></div>'+
+ '<div class="card"><h4>Planned vs Emergency Work</h4><div style="display:flex;align-items:center;gap:10px">'+donut+'<div style="font-size:11px;line-height:2"><span class="dot" style="background:#16a34a"></span>Planned Work: '+pw+'%<br><span class="dot" style="background:#dc2626"></span>Emergency Work: '+ew+'%</div></div></div>'+
+ '<div class="card"><h4>Legend</h4><div style="font-size:11px;line-height:2"><span class="dot" style="background:#16a34a"></span><b>On Track</b> – Meeting or exceeding target<br><span class="dot" style="background:#d97706"></span><b>Watch</b> – Within threshold / monitor<br><span class="dot" style="background:#dc2626"></span><b>Action</b> – Below target / immediate focus</div></div></div>'+
+ '<div style="font-size:10px;color:#475569;padding:2px 4px">'+esc($('foot').value)+'</div>';
+}
+function num_cell(i,j){var e=document.querySelector('input[data-r="'+i+'"][data-c="'+j+'"]');var v=parseFloat(e.value);return isNaN(v)?0:v}
+document.getElementById('ed').addEventListener('input',function(e){var t=e.target;if(t.classList&&t.classList.contains('dd')){var l=t.parentNode.querySelector('.df');if(l)l.textContent=fmtD(t.value)}$('ew').value=100-num('pw');upCalc();upCS();markDirty()});
+var FIDS=['title','sub','badge','eq','aid','etype','area','crit','owner','yr','foot','tm','tr','tp','tc','to','oo','pw'];
+function snap(){var o={};FIDS.forEach(function(f){o[f]=$(f).value});o.m=[];for(var i=0;i<12;i++){var r=[];for(var j=0;j<6;j++)r.push(num_cell(i,j));o.m.push(r)}o.photo=pphoto;o.causes=readD();o.acts=readA();try{if(S&&S[cur]&&S[cur].added)o.added=1}catch(e){}return o}
+function load(o){FIDS.forEach(function(f){$(f).value=o[f]});o.m.forEach(function(r,i){if(r.length<6)r=r.concat([r[4]]);r.forEach(function(v,j){document.querySelector('input[data-r="'+i+'"][data-c="'+j+'"]').value=v})});$('dtb').innerHTML=(o.causes||[]).map(function(x){return dRow(x)}).join('');$('atb').innerHTML=(o.acts||[]).map(function(x){return aRow(x)}).join('');pphoto=photo=o.photo||'';$('photo').value='';upCalc();upCS()}
+var S=[snap()],cur=0,KEY='mdash_v4';
+for(var k=2;k<=7;k++){var b=JSON.parse(JSON.stringify(S[0]));b.sub='Blister Machine '+k+' (SLPBM00'+k+') | Packaging / Blister Line \u2014 Performance Review (2026)';b.badge='BLISTER M/C '+k+' - SLPBM00'+k;b.eq='Blister Machine '+k+' (Hoonga)';b.aid='SLPBM00'+k+' (Blister-'+k+')';b.area='Blister Packaging Line '+k;b.m=[];for(var q=0;q<12;q++)b.m.push([0,0,0,0,0]);b.causes=[];b.acts=[];b.oo='';b.pw='50';b.photo='';S.push(b)}
+try{if(!localStorage.getItem(KEY)){var o3=JSON.parse(localStorage.getItem('mdash_v3')||'null');if(o3&&o3.S&&o3.S.length==7){o3.S.forEach(function(o){o.m=o.m.map(function(r){return [+(r[0]*r[4]).toFixed(2),+(r[1]*r[4]).toFixed(2),r[2],r[3],r[4]]})});localStorage.setItem(KEY,JSON.stringify(o3))}}}catch(e){}
+try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv&&sv.S&&sv.S.length>=7){S=sv.S;cur=sv.cur||0;if(S[cur]&&S[cur].del)cur=firstLive();load(S[cur])}}catch(e){}
+function ser(i){var n=0;for(var j=0;j<=i&&j<S.length;j++)if(!S[j].del)n++;return n}
+function liveCount(){return S.filter(function(o){return !o.del}).length}
+function firstLive(){for(var i=0;i<S.length;i++)if(!S[i].del)return i;return 0}
+function fillSel(){$('mcnt').textContent=S.filter(function(o){return !o.del}).length;$('msel').innerHTML=S.map(function(o,i){return o.del?'':'<option value="'+i+'">'+ser(i)+'. '+esc(o.eq)+'</option>'}).join('');$('msel').value=cur}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({S:S,cur:cur}));return true}catch(e){return false}}
+$('msel').onchange=function(){if(canEdit()){var pv=S[cur];S[cur]=snap();logChange(pv,S[cur],cur,'Data saved (machine switch)');dbSave(cur)}cur=+this.value;load(S[cur]);render();fillSel();persist()};
+$('addc').onclick=function(){addCategory()};
+$('delm').onclick=function(){
+ if(!can('addm'))return;
+ var o=S[cur],i=cur,k=ser(cur);
+ if(!(o.added||i>=7)){alert('Only machines added with \u201c+ Add machine\u201d can be deleted.\n\nThe original machines cannot be deleted.');return}
+ if(!confirm('Delete machine #'+k+' \u201c'+o.eq+'\u201d ('+o.aid+')?\n\nALL its monthly data, downtime log and actions will be permanently removed.'))return;
+ var nm=o.eq,aid=o.aid,t=JSON.parse(JSON.stringify(o));
+ logEv('Machine deleted','Deleted machine #'+k+' \u201c'+nm+'\u201d ('+aid+')',i);
+ t.m=[];for(var q=0;q<12;q++)t.m.push([0,0,0,0,0]);t.causes=[];t.acts=[];t.photo='';t.oo='';t.del=1;
+ S[i]=t;cur=firstLive();load(S[cur]);dirty=false;render();fillSel();
+ dbSave(i).then(function(){notify('Machine #'+k+' \u201c'+nm+'\u201d deleted','warn')})};
+$('addm').onclick=function(){
+ if(!can('addm'))return;
+ var k=liveCount()+1,pad=('00'+k).slice(-3),tpl=S[0];
+ var nm=prompt('Add new machine #'+k+'\n\nEquipment name:','Blister Machine '+k+' (Hoonga)');if(nm===null)return;nm=nm.trim();if(!nm){alert('Equipment name is required');return}
+ var aid=prompt('Asset ID:','SLPBM'+pad+' (Blister-'+k+')');if(aid===null)return;aid=aid.trim();if(!aid){alert('Asset ID is required');return}
+ var code=aid.split(' ')[0],rest=String(tpl.sub||'').split(' | ').slice(1).join(' | ');
+ var b=JSON.parse(JSON.stringify(tpl));
+ b.eq=nm;b.aid=aid;b.badge='BLISTER M/C '+k+' - '+code;b.sub=nm+' ('+code+')'+(rest?' | '+rest:'');
+ b.area=/\d+\s*$/.test(tpl.area||'')?String(tpl.area).replace(/\d+\s*$/,k):(tpl.area||'');
+ b.m=[];for(var q=0;q<12;q++)b.m.push([0,0,0,0,0]);b.causes=[];b.acts=[];b.oo='';b.pw='50';b.photo='';delete b.ts;delete b.del;b.added=1;
+ var pv=S[cur];S[cur]=snap();logChange(pv,S[cur],cur,'Data saved (machine switch)');dbSave(cur);
+ S.push(b);cur=S.length-1;load(S[cur]);render();fillSel();
+ logEv('Machine added','Added machine #'+k+' \u201c'+nm+'\u201d ('+aid+')',cur);
+ dbSave(cur);notify('Machine #'+k+' \u201c'+nm+'\u201d added','ok')};
+$('apply').onclick=function(){if(!canEdit())return;var pv0=S[cur];photo=pphoto;render();S[cur]=snap();logChange(pv0,S[cur],cur,'Data applied');fillSel();var ok=persist(),s=$('stat');dbSave(cur).then(function(r){s.textContent=r?(FH?'Data applied & saved to data file ✓':'Data applied & saved in this browser ✓ (connect a data file to share)'):'Applied, but saving failed';s.style.color=r?(FH?'#15803d':'#d97706'):'#dc2626'});};
+$('addD').onclick=function(){$('dtb').insertAdjacentHTML('beforeend',dRow());markDirty()};
+$('addA').onclick=function(){$('atb').insertAdjacentHTML('beforeend',aRow());markDirty()};
+document.getElementById('ed').addEventListener('click',function(e){var t=e.target;if(t.classList&&t.classList.contains('x')){if(!can('del'))return;var r=t.closest('tr');r.parentNode.removeChild(r);upCS();markDirty()}});
+fillSel();
+upCalc();
+upCS();
+render();
+
+var lastJ={},NL=[];
+function notify(msg,t){t=t||'ok';var c={ok:'#15803d',warn:'#d97706',err:'#dc2626'}[t],tm=new Date().toLocaleTimeString();NL.unshift({m:msg,c:c,tm:tm});if(NL.length>30)NL.pop();$('ndot').style.background=c;$('nmsg').textContent=tm+' — '+msg;$('nmsg').style.color=c;$('nlog').innerHTML=NL.map(function(n){return '<div class="nl"><b>'+esc(n.tm)+'</b><span style="color:'+n.c+'">'+esc(n.m)+'</span></div>'}).join('')}
+$('nbtn').onclick=function(){var l=$('nlog');l.classList.toggle('on');this.textContent=l.classList.contains('on')?'Status log ▼':'Status log ▲'};
+
+var FH=null,PEND=null,LM=0,BUSY=false,POLL=null;
+function sj(o){var c={};for(var k in o)if(k!=='ts')c[k]=o[k];return JSON.stringify(c)}
+function hasData(o){return o.m.some(function(r){return r.some(function(v){return +v})})||(o.causes&&o.causes.length)||(o.acts&&o.acts.length)}
+function framed(){try{return window.self!==window.top}catch(e){return true}}
+function fsOK(){return !framed()&&!!(window.showSaveFilePicker&&window.showOpenFilePicker)}
+function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800)}
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open('mdash_fs',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function idbSet(k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=rej})})}
+function idbGet(k){return idb().then(function(d){return new Promise(function(res,rej){var q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=function(){res(q.result)};q.onerror=rej})})}
+function pack(wu){var o={app:'maintenance-dashboard',v:1,saved:Date.now(),S:S,C:CX};if(wu!==false){o.U=USERS;o.uts=UTS;o.H=HIST}return JSON.stringify(o)}
+function mergeIn(txt){var o;try{o=JSON.parse(txt)}catch(e){return -1}
+ if(!o||!o.S||!o.S.length)return -1;var n=0,reload=false;
+ if(o.C&&mergeCX(o.C))refreshCauses();
+ if(o.U&&o.U.length&&(o.uts||0)>UTS){USERS=o.U;UTS=o.uts;saveUsers();chkSession()}
+ if(o.H&&o.H.length)mergeHist(o.H);
+ for(var i=0;i<o.S.length;i++){var r=o.S[i];if(!r||!r.m||!r.m.length)continue;
+  if(i>=S.length){S.push(r);lastJ[S.length-1]=sj(r);n++;continue}
+  if((r.ts||0)>(S[i].ts||0)){if(i===cur&&dirty&&!r.del)continue;S[i]=r;lastJ[i]=sj(r);n++;if(i===cur)reload=true}}
+ if(n){if(S[cur]&&S[cur].del){cur=firstLive();reload=true;dirty=false}if(reload){load(S[cur]);render()}fillSel();persist();refreshSheet()}
+ return n}
+function readFile(){return FH.getFile().then(function(f){LM=f.lastModified;return f.text()})}
+function writeFile(){
+ return readFile().then(function(t){if(t.trim())mergeIn(t)},function(){}).then(function(){return FH.createWritable()}).then(function(w){return w.write(pack()).then(function(){return w.close()})}).then(function(){return FH.getFile()}).then(function(f){LM=f.lastModified})}
+function dbSave(i){
+ var changed=sj(S[i])!==lastJ[i];
+ if(changed||!S[i].ts){S[i].ts=Date.now();lastJ[i]=sj(S[i])}
+ persist();refreshSheet();
+ var n='Machine '+ser(i);
+ if(!FH){notify(n+' saved in this browser only \u2014 click "Connect Data File" to save to a shared file','warn');return Promise.resolve(true)}
+ if(!changed&&!BUSY){notify(n+': no changes since last save','ok');return Promise.resolve(true)}
+ BUSY=true;
+ return writeFile().then(function(){BUSY=false;notify(n+' saved to data file "'+FH.name+'" \u2713','ok');return true},function(e){BUSY=false;notify('Data file save FAILED \u2014 '+(e&&e.message?e.message:e),'err');return false})}
+function updBtn(){var b=$('fbtn');$('fdis').style.display=(FH||PEND)?'':'none';if(FH){b.textContent='\u2714 Data file: '+FH.name+' (click to sync)';b.style.background='#15803d';$('fchg').style.display=''}else if(PEND){b.textContent='\ud83d\udd17 Reconnect: '+PEND.name;b.style.background='#b45309';$('fchg').style.display='none'}else{b.textContent='\ud83d\udd17 Connect Data File';b.style.background='#b45309';$('fchg').style.display='none'}}
+function syncNow(manual){
+ if(!FH||BUSY)return;BUSY=true;
+ readFile().then(function(t){var n=t.trim()?mergeIn(t):0;if(n<0){BUSY=false;notify('That file is not a dashboard data file','err');return}
+  if(!canEdit()){BUSY=false;persist();notify('Data loaded from data file "'+FH.name+'" \u2014 '+n+' machine(s) updated','ok');return}
+  for(var i=0;i<S.length;i++){if(!S[i].ts&&hasData(S[i])){S[i].ts=Date.now();lastJ[i]=sj(S[i])}}
+  return writeFile().then(function(){BUSY=false;persist();notify((manual?'Synced with data file "'+FH.name+'" \u2713 \u2014 ':'Updated from data file (changed by another computer) \u2014 ')+n+' machine(s) loaded from file','ok')})
+ }).catch(function(e){BUSY=false;notify('Data file sync failed \u2014 '+(e&&e.message?e.message:e),'err')})}
+function startPoll(){if(POLL)return;POLL=setInterval(function(){if(!FH||BUSY)return;FH.getFile().then(function(f){if(f.lastModified===LM)return;LM=f.lastModified;return f.text().then(function(t){var n=mergeIn(t);if(n>0)notify('Updated from data file \u2014 '+n+' machine(s) changed by another computer','ok')})}).catch(function(){})},5000)}
+function pickFile(){
+ if(!can('load')){alert('Only Admin, Maintenance or Supervisor can connect or change the data file.');return}
+ var opts={types:[{description:'Dashboard data',accept:{'application/json':['.json']}}]};
+ var open=!canEdit()||confirm('Connect the data file\n\nOK  = open an EXISTING data file (e.g. on a shared/network folder)\nCancel = create a NEW data file');
+ (open?showOpenFilePicker(opts).then(function(r){return r[0]}):showSaveFilePicker(Object.assign({suggestedName:'maintenance-dashboard-data.json'},opts))).then(function(h){
+  return (h.requestPermission?h.requestPermission({mode:PM()}):Promise.resolve('granted')).then(function(p){if(p!=='granted')throw new Error('permission not granted');FH=h;PEND=null;logEv('Data file','Connected data file "'+h.name+'"');idbSet('fh',h).catch(function(){});updBtn();syncNow(true);startPoll()})
+ }).catch(function(e){if(e&&e.name!=='AbortError')notify(/third-party|cross-origin|sub ?frame/i.test(String(e.message||e))?'Could not connect data file \u2014 the dashboard is open inside another page. Open the HTML file directly in Chrome/Edge, or use Export / Import.':'Could not connect data file \u2014 '+(e.message||e),'err')})}
+$('fbtn').onclick=function(){
+ if(!fsOK()){alert(framed()?'The dashboard is running inside another page (preview / embedded window), so the browser blocks direct file access.\n\nOpen the HTML file directly in Google Chrome or Microsoft Edge (double-click the file, or open it from its own address), then click Connect Data File again.\n\nMeanwhile you can use the Export / Import buttons, or \u201cLoad data file\u201d on the login screen.':'This browser cannot save to a file directly.\nUse Google Chrome or Microsoft Edge on the PC, or use the Export / Import buttons.');return}
+ if(FH){syncNow(true);return}
+ if(PEND){PEND.requestPermission({mode:PM()}).then(function(p){if(p==='granted'){FH=PEND;PEND=null;updBtn();syncNow(true);startPoll()}else notify('Permission to the data file was not granted','warn')});return}
+ pickFile()};
+$('fdis').onclick=function(){
+ if(!can('load')||(!FH&&!PEND))return;
+ if(BUSY){alert('A save is in progress \u2014 please try again in a moment');return}
+ var nm=(FH||PEND).name;
+ if(!confirm('Disconnect data file \u201c'+nm+'\u201d?\n\nThe file itself is not deleted or changed. Data stays saved in this browser, but will no longer sync with other PCs until you connect a file again.'))return;
+ persist();FH=null;PEND=null;clearInterval(POLL);POLL=null;
+ idbSet('fh',null).catch(function(){});updBtn();
+ logEv('Data file','Disconnected data file \u201c'+nm+'\u201d');
+ notify('Data file \u201c'+nm+'\u201d disconnected \u2014 data now saves in this browser only','warn')};
+$('fchg').onclick=function(){FH=null;PEND=null;updBtn();pickFile()};
+$('xbtn').onclick=function(){dl(new Blob([pack(can('users'))],{type:'application/json'}),'maintenance-dashboard-data-'+new Date().toISOString().slice(0,10)+'.json');logEv('Export','Exported data file (JSON)');notify('Exported confirmed data to your Downloads folder','ok')};
+$('ibtn').onclick=function(){if(can('load'))$('ifile').click()};
+$('ifile').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){var n=mergeIn(r.result);if(n<0)notify('That file is not a dashboard data file','err');else{logEv('Import','Imported '+n+' machine(s) from file "'+f.name+'"');notify('Imported '+n+' machine(s) newer than this PC\u2019s data \u2713','ok');if(FH&&canEdit())writeFile().catch(function(){})}};r.readAsText(f)};
+S.forEach(function(o,i){lastJ[i]=sj(o)});
+if(fsOK()){idbGet('fh').then(function(h){if(!h)return;return h.queryPermission({mode:PM()}).then(function(p){if(p==='granted'){FH=h;updBtn();syncNow(false);startPoll()}else{PEND=h;updBtn()}})}).catch(function(){})}
+updBtn();
+notify('Ready \u2014 data saves in this browser; connect a data file to share it between PCs','warn');
+/* ===== Data Sheet: Excel (.xlsx) export — Summary + one sheet per machine ===== */
+function nv(v){return (v===''||v===null||v===undefined)?'':(isNaN(+v)?v:+v)}
+function r2(x){return Math.round(x*100)/100}
+function wbModel(){
+ var SH=['#','Equipment','Asset ID','Area / Line','Criticality','Owner','Year','Run hrs (YTD)','Breakdown hrs (YTD)','Breakdowns (no.)','MTBF avg (h)','MTTR avg (h)','MTBF target (h)','MTTR target (h)','PM avg %','PM target %','Cost avg k\u20ac','Cost target k\u20ac','OEE %','OEE target %','Planned work %','Emergency work %','Total downtime (h)','Last saved'];
+ var sum={name:'Summary',blocks:[{title:'Summary \u2014 one row per machine (confirmed data)',head:SH,rows:[]}]},sheets=[sum];
+ S.forEach(function(o,i){
+  if(o.del)return;
+  var n=ser(i),rows=[];
+  o.m.forEach(function(r){if(!r.some(function(v){return +v}))return;rows.push({run:+r[0]||0,bh:+r[1]||0,pm:+r[2]||0,cost:+r[3]||0,f:ef(r[0],r[1],r[4]),a:+r[4]||0})});
+  var c=rows.length,sRun=0,sBh=0,sF=0,sA=0,sPm=0,sCo=0;
+  rows.forEach(function(x){sRun+=x.run;sBh+=x.bh;sF+=x.f;sA+=x.a;sPm+=x.pm;sCo+=x.cost});
+  var aM=sF?+(sRun/sF).toFixed(1):0,aR=sF?+(sBh/sF).toFixed(2):0,aC=c?+(sCo/c).toFixed(1):0,aP=c?+(sPm/c).toFixed(1):0;
+  var sums={};(o.causes||[]).forEach(function(e){var k=String(e.k||e.c||'').trim().toLowerCase(),b=parseFloat(e.b!==undefined&&e.b!==''?e.b:e.h)||0;if(k)sums[k]=(sums[k]||0)+b});
+  var cause=CAUSES.map(function(nm){return [nm,r2(sums[nm.toLowerCase()]||0)]}),tot=r2(cause.reduce(function(a,x){return a+x[1]},0));
+  var oo=nv(o.oo),auto=+((aM/(aM+aR||1))*.88*.98*100).toFixed(2),oee=oo!==''?oo:(c?auto:''),pw=nv(o.pw);
+  sum.blocks[0].rows.push([n,o.eq,o.aid,o.area,o.crit,o.owner,o.yr,c?r2(sRun):'',c?r2(sBh):'',c?sA:'',aM||'',aR||'',nv(o.tm),nv(o.tr),c?aP:'',nv(o.tp),c?aC:'',nv(o.tc),oee,nv(o.to),pw,pw===''?'':100-pw,tot,o.ts?new Date(o.ts).toLocaleString():'\u2014']);
+  var info=[['Dashboard title',o.title],['Subtitle',o.sub],['Badge text',o.badge],['Equipment name',o.eq],['Asset ID',o.aid],['Equipment type',o.etype],['Area / Line',o.area],['Criticality',o.crit],['Owner',o.owner],['Year label',o.yr],['Data source footer',o.foot]];
+  var tg=[['MTBF target (h)',nv(o.tm)],['MTTR target (h)',nv(o.tr)],['PM adherence target (%)',nv(o.tp)],['Cost target (k\u20ac)',nv(o.tc)],['OEE target (%)',nv(o.to)],['OEE (%) \u2014 manual entry',oo!==''?oo:'(blank = auto)'],['Planned work (%)',pw],['Emergency work (%)',pw===''?'':100-pw]];
+  var mon=o.m.map(function(r,k){var f=ef(r[0],r[1],r[4]);return [M[k],nv(r[0]),f,f?r2((+r[0]||0)/f):'',nv(r[1]),f?r2((+r[1]||0)/f):'',nv(r[2]),nv(r[3])]});
+  mon.push(['YTD (PM & Cost = avg)',c?r2(sRun):0,sF,aM||'',c?r2(sBh):0,aR||'',c?aP:'',c?aC:'']);
+  var dt=(o.causes||[]).filter(function(e){return e.d||e.r||e.k||e.c||e.b||e.h}).map(function(e){return [e.d||'',e.r||'',e.k||e.c||'',nv(e.b!==undefined&&e.b!==''?e.b:e.h)]});
+  if(!dt.length)dt=[['(no entries)','','','']];
+  var cs=cause.map(function(x){return [x[0],x[1],tot?r2(x[1]/tot*100):0]});cs.push(['Total',tot,tot?100:0]);
+  var ac=(o.acts||[]).filter(function(a){return a.i||a.a}).map(function(a){return [a.i,a.a,a.o,a.s]});
+  if(!ac.length)ac=[['(no entries)','','','']];
+  var nm=(n+' '+String(o.eq||'Machine')).replace(/[\\\/\?\*\[\]:]/g,'-').slice(0,31);
+  sheets.push({name:nm,blocks:[
+   {title:'Machine '+n+' \u2014 '+o.eq+' \u2014 Machine information',head:['Field','Value'],rows:info,boldFirst:1},
+   {title:'Targets & work ratio',head:['Field','Value'],rows:tg,boldFirst:1},
+   {title:'Monthly data (MTBF = Run hrs \u00f7 Freq, MTTR = Breakdown hrs \u00f7 Freq)',head:['Month','Run hrs','Freq (no. of BD; 0 counted as 1)','MTBF (h)','Breakdown hrs','MTTR (h)','PM %','Cost k\u20ac'],rows:mon,boldLast:1},
+   {title:'Downtime log',head:['Date','Reason','Category','B. Hour (hrs)'],rows:dt},
+   {title:'Downtime by cause (auto-calculated from the log)',head:['Cause (fixed list)','Hours','% of total'],rows:cs,boldLast:1},
+   {title:'Action Focus & Plan',head:['Issue / Item','Action','Owner','Status'],rows:ac}]})});
+ return sheets}
+function blocksHtml(s){return s.blocks.map(function(b){return '<h3>'+esc(b.title)+'</h3><div class="tw"><table class="sh"><tr>'+b.head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r,ri){var bl=b.boldLast&&ri===b.rows.length-1;return '<tr>'+r.map(function(v,ci){return '<td'+((bl||(b.boldFirst&&ci===0))?' style="font-weight:700"':'')+'>'+esc(v===undefined||v===null?'':v)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}).join('')}
+function renderSheet(){var W=wbModel(),sel=$('shsel'),keep=sel.value||'0';sel.innerHTML=W.map(function(s,i){return '<option value="'+i+'">'+esc(s.name)+'</option>'}).join('');sel.value=W[+keep]?keep:'0';$('sbody').innerHTML=blocksHtml(W[+sel.value])}
+function refreshSheet(){if($('smodal').classList.contains('on'))renderSheet()}
+/* --- minimal .xlsx writer (no external library, works offline) --- */
+function xs(s){return String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function colN(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function cellX(ref,v,st){if(v===undefined||v===null||v==='')return '<c r="'+ref+'" s="'+st+'"/>';if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'" s="'+st+'"><v>'+v+'</v></c>';return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+xs(v)+'</t></is></c>'}
+function sheetXml(s,first){var rows=[],r=1,wd=[];
+ function addRow(cells,sf){var x='<row r="'+r+'">';cells.forEach(function(v,ci){x+=cellX(colN(ci)+r,v,sf(ci));var L=String(v===undefined||v===null?'':v).length+2;if(wd[ci]===undefined||L>wd[ci])wd[ci]=L});rows.push(x+'</row>');r++}
+ s.blocks.forEach(function(b){rows.push('<row r="'+r+'">'+cellX('A'+r,b.title,4)+'</row>');r++;
+  addRow(b.head,function(){return 1});
+  b.rows.forEach(function(row,ri){var bl=b.boldLast&&ri===b.rows.length-1;addRow(row,function(ci){return (bl||(b.boldFirst&&ci===0))?3:2})});
+  r++});
+ var cols='<cols>'+wd.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(50,Math.max(10,w||10))+'" customWidth="1"/>'}).join('')+'</cols>';
+ var view=first?'<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane xSplit="2" ySplit="2" topLeftCell="C3" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="C3" sqref="C3"/></sheetView></sheetViews>':'<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+view+'<sheetFormatPr defaultRowHeight="15"/>'+cols+'<sheetData>'+rows.join('')+'</sheetData></worksheet>'}
+var STY='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><color rgb="FF0369A1"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0369A1"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+var CT=null;function crc32(u){if(!CT){CT=[];for(var n=0,c,k;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}}var c2=0xFFFFFFFF;for(var i=0;i<u.length;i++)c2=CT[(c2^u[i])&255]^(c2>>>8);return (c2^0xFFFFFFFF)>>>0}
+function zipStore(files){var enc=new TextEncoder(),parts=[],cd=[],off=0,cdl=0;
+ files.forEach(function(f){var nb=enc.encode(f.n),c=crc32(f.d),L=f.d.length,h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,L,true);h.setUint32(22,L,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nb,f.d);
+  var g=new DataView(new ArrayBuffer(46));g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x0800,true);g.setUint16(10,0,true);g.setUint16(12,0,true);g.setUint16(14,0x21,true);g.setUint32(16,c,true);g.setUint32(20,L,true);g.setUint32(24,L,true);g.setUint16(28,nb.length,true);g.setUint16(30,0,true);g.setUint16(32,0,true);g.setUint16(34,0,true);g.setUint16(36,0,true);g.setUint32(38,0,true);g.setUint32(42,off,true);
+  cd.push(new Uint8Array(g.buffer),nb);cdl+=46+nb.length;off+=30+nb.length+L});
+ var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdl,true);e.setUint32(16,off,true);
+ return new Blob(parts.concat(cd,[new Uint8Array(e.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xlsxBlob(){var W=wbModel(),enc=new TextEncoder(),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',files=[];
+ function add(n,t){files.push({n:n,d:enc.encode(t)})}
+ add('[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+W.map(function(s,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>');
+ add('_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ add('xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+W.map(function(s,i){return '<sheet name="'+xs(s.name).replace(/"/g,'&quot;')+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>');
+ add('xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+W.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(W.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+ add('xl/styles.xml',STY);
+ W.forEach(function(s,i){add('xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s,i===0))});
+ return zipStore(files)}
+$('sheetbtn').onclick=function(){renderSheet();$('smodal').classList.add('on')};
+$('shsel').onchange=renderSheet;
+$('sclose').onclick=function(){$('smodal').classList.remove('on')};
+$('sdl').onclick=function(){try{logEv('Data sheet','Downloaded Excel data sheet');dl(xlsxBlob(),'maintenance-data-sheet-'+new Date().toISOString().slice(0,10)+'.xlsx');notify('Excel data sheet downloaded \u2014 Summary + one sheet per machine \u2713','ok')}catch(e){notify('Excel download failed \u2014 '+(e&&e.message?e.message:e),'err')}};
+function showImg(url,msg){$('mimg').src=url;$('mmsg').textContent=msg;$('modal').classList.add('on')}
+$('mclose').onclick=function(){$('modal').classList.remove('on')};
+$('gen').onclick=function(){
+ if(dirty){alert('Please click "Confirm & Apply Data" first.');return}
+ var b=$('gen');b.disabled=true;b.textContent='Generating…';
+ html2canvas($('dash'),{scale:2,backgroundColor:'#f1f5f9',useCORS:true}).then(function(c){
+  c.toBlob(function(blob){
+   var url=URL.createObjectURL(blob),done=function(m){b.disabled=false;b.textContent='Generate Image (PNG)';showImg(url,m)};
+   logEv('Image','Generated PNG dashboard',cur);dl(blob,'dashboard-machine-'+ser(cur)+'.png');done('Image saved to your Downloads folder. You can also right-click the image to save it.');
+  },'image/png');
+ }).catch(function(){b.disabled=false;b.textContent='Generate Image (PNG)';alert('Could not generate the image. Please try again.')});
+};
+/* ===== Access control (4 levels) ===== */
+function sha256(a){function rr(v,n){return(v>>>n)|(v<<(32-n))}var mp=Math.pow,mw=mp(2,32),i,j,r='',w=[],bl=a.length*8,H=sha256.h=sha256.h||[],K=sha256.k=sha256.k||[],pc=K.length,isC={};
+for(var c=2;pc<64;c++){if(!isC[c]){for(i=0;i<313;i+=c)isC[i]=c;H[pc]=(mp(c,.5)*mw)|0;K[pc++]=(mp(c,1/3)*mw)|0}}
+a+='\x80';while(a.length%64-56)a+='\x00';
+for(i=0;i<a.length;i++){j=a.charCodeAt(i);if(j>>8)return '';w[i>>2]|=j<<((3-i)%4)*8}
+w[w.length]=((bl/mw)|0);w[w.length]=bl;
+var st=H.slice(0,8);
+for(j=0;j<w.length;){var x=w.slice(j,j+=16),oh=st,h=st.slice(0);
+ for(i=0;i<64;i++){var w15=x[i-15],w2=x[i-2],A=h[0],E=h[4];
+  var t1=h[7]+(rr(E,6)^rr(E,11)^rr(E,25))+((E&h[5])^((~E)&h[6]))+K[i]+(x[i]=(i<16)?x[i]:(x[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+x[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+  var t2=(rr(A,2)^rr(A,13)^rr(A,22))+((A&h[1])^(A&h[2])^(h[1]&h[2]));
+  h=[(t1+t2)|0].concat(h);h[4]=(h[4]+t1)|0}
+ for(i=0;i<8;i++)h[i]=(h[i]+oh[i])|0;
+ st=h.slice(0,8)}
+var hh=st;for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hh[i]>>(j*8))&255;r+=((b<16)?0:'')+b.toString(16)}return r}
+function hp(id,pw){return sha256(unescape(encodeURIComponent('mdash|'+String(id).toLowerCase()+'|'+pw)))}
+var RL={admin:{l:'Admin'},maint:{l:'Maintenance'},sup:{l:'Supervisor'},view:{l:'Viewer'}};
+var PERM={admin:{edit:1,del:1,users:1,imp:1,info:1,addm:1,load:1},maint:{edit:1,load:1},sup:{load:1},view:{}};
+var LOCK=['title','sub','badge','eq','aid','etype','area','crit','owner','yr','foot','tm','tr','tp','tc','to','photo'];
+function can(x){return !!(ROLE&&PERM[ROLE][x])}
+function canEdit(){return can('edit')}
+function PM(){return 'readwrite'}
+function findU(id){id=String(id||'').toLowerCase();return USERS.filter(function(u){return u.id.toLowerCase()===id})[0]}
+function saveUsers(){try{localStorage.setItem('mdash_users',JSON.stringify({U:USERS,ts:UTS}))}catch(e){}}
+function updHint(){var a=findU('admin');$('lhint').textContent=(a&&a.h===hp('admin','admin123'))?'First use: user ID  admin  /  password  admin123  \u2014 change it after signing in.':''}
+function loadUsers(){try{var o=JSON.parse(localStorage.getItem('mdash_users')||'null');if(o&&o.U&&o.U.length){USERS=o.U;UTS=o.ts||0;updHint();return}}catch(e){}
+ USERS=[{id:'admin',n:'Administrator',r:'admin',h:hp('admin','admin123')}];UTS=0;saveUsers();updHint()}
+function applyRole(){document.body.className=ROLE?'r-'+ROLE:'';try{refreshCatSelects()}catch(e){}
+ LOCK.forEach(function(id){$(id).disabled=!can('info')});
+ $('who').textContent=USER?'\ud83d\udc64 '+USER.n+' ('+RL[ROLE].l+')':''}
+function doLogout(msg){USER=null;ROLE=null;applyRole();['umodal','pmodal','smodal','modal','hmodal'].forEach(function(i){$(i).classList.remove('on')});
+ $('lerr').style.color='#dc2626';$('lerr').textContent=msg||'';$('lpw').value='';updHint();$('login').classList.add('on');setTimeout(function(){$('lid').focus()},50)}
+function chkSession(){if(!USER)return;var u=findU(USER.id);if(!u){doLogout('Your account was removed by an administrator');return}
+ if(u.r!==ROLE||u.h!==USER.h){USER=u;ROLE=u.r;applyRole()}}
+function doLogin(){var id=$('lid').value.trim().toLowerCase(),pw=$('lpw').value,u=findU(id);
+ if(!u||u.h!==hp(id,pw)){$('lerr').style.color='#dc2626';$('lerr').textContent='Wrong user ID or password';logEv('Login failed',u?'Wrong password':'Unknown user ID','',null,id||'(blank)');$('lpw').value='';return}
+ USER=u;ROLE=u.r;$('lid').value='';$('lpw').value='';$('lerr').textContent='';$('login').classList.remove('on');applyRole();
+ if(canEdit()&&FH&&FH.requestPermission)FH.requestPermission({mode:'readwrite'}).catch(function(){});
+ logEv('Login','Signed in');if(ROLE==='admin'&&u.h===hp('admin','admin123'))notify('Default admin password is still in use \u2014 click \ud83d\udd11 Password and change it','warn');
+ else notify('Signed in as '+u.n+' ('+RL[ROLE].l+')','ok')}
+function usersChanged(){UTS=Date.now();saveUsers();updHint();if(USER&&$('umodal').classList.contains('on'))renderUsers();
+ if(FH&&!BUSY&&canEdit()){BUSY=true;writeFile().then(function(){BUSY=false;notify('User list saved to data file \u2713','ok')},function(e){BUSY=false;notify('User list saved here, but data file write failed \u2014 '+(e&&e.message?e.message:e),'err')})}
+ else notify('User list saved in this browser'+(FH?'':' only \u2014 connect a data file to share it'),'warn')}
+function adminCount(){return USERS.filter(function(u){return u.r==='admin'}).length}
+function renderUsers(){if(!USER)return;
+ $('ulist').innerHTML='<table class="sh"><tr><th>User ID</th><th>Name</th><th>Access level</th><th>New password</th><th></th><th></th></tr>'+USERS.map(function(u,i){
+  return '<tr><td><b>'+esc(u.id)+'</b></td><td>'+esc(u.n)+'</td><td><select data-a="role" data-i="'+i+'"'+(u.id===USER.id?' disabled':'')+'>'+Object.keys(RL).map(function(k){return '<option value="'+k+'"'+(u.r===k?' selected':'')+'>'+RL[k].l+'</option>'}).join('')+'</select></td><td><input type="password" class="np" data-i="'+i+'" placeholder="new password" autocomplete="new-password" style="min-width:110px"></td><td><button class="sm" data-a="pw" data-i="'+i+'" type="button" style="margin:0">Set password</button></td><td>'+(u.id===USER.id?'<i style="color:var(--mu)">you</i>':'<button class="sm" data-a="del" data-i="'+i+'" type="button" style="margin:0">Delete</button>')+'</td></tr>'}).join('')+'</table>'}
+$('ubtn').onclick=function(){if(!can('users'))return;renderUsers();$('umodal').classList.add('on')};
+$('uclose').onclick=function(){$('umodal').classList.remove('on')};
+$('ulist').addEventListener('click',function(e){var t=e.target,a=t.dataset&&t.dataset.a;if(!can('users')||!a)return;var i=+t.dataset.i,u=USERS[i];if(!u)return;
+ if(a==='pw'){var p=t.closest('tr').querySelector('.np').value;if(p.length<4){alert('Password must be at least 4 characters');return}u.h=hp(u.id,p);if(USER.id===u.id)USER=u;logEv('User admin','Password reset for user "'+u.id+'"');usersChanged();notify('Password changed for '+u.id,'ok')}
+ else if(a==='del'){if(u.id===USER.id)return;if(u.r==='admin'&&adminCount()<2){alert('At least one Admin must remain');return}if(!confirm('Delete user "'+u.id+'"?'))return;logEv('User admin','Deleted user "'+u.id+'" ('+RL[u.r].l+')');USERS.splice(i,1);usersChanged()}});
+$('ulist').addEventListener('change',function(e){var t=e.target;if(!can('users')||!t.dataset||t.dataset.a!=='role')return;var u=USERS[+t.dataset.i];if(!u)return;
+ if(u.r==='admin'&&t.value!=='admin'&&adminCount()<2){alert('At least one Admin must remain');t.value=u.r;return}logEv('User admin','Level of "'+u.id+'": '+RL[u.r].l+' \u2192 '+RL[t.value].l);u.r=t.value;usersChanged()});
+$('nuadd').onclick=function(){if(!can('users'))return;var id=$('nuid').value.trim().toLowerCase(),n=$('nun').value.trim()||id,pw=$('nupw').value,r=$('nurole').value;
+ if(!/^[a-z0-9_.-]{3,}$/.test(id)){alert('User ID: at least 3 characters (letters, numbers, . _ -)');return}
+ if(findU(id)){alert('This user ID already exists');return}
+ if(pw.length<4){alert('Password must be at least 4 characters');return}
+ USERS.push({id:id,n:n,r:r,h:hp(id,pw)});$('nuid').value='';$('nun').value='';$('nupw').value='';logEv('User admin','Created user "'+id+'" as '+RL[r].l);usersChanged();notify('User "'+id+'" created as '+RL[r].l,'ok')};
+$('pbtn').onclick=function(){if(!USER)return;['pold','pnew','pnew2'].forEach(function(i){$(i).value=''});$('perr').textContent='';$('pmodal').classList.add('on')};
+$('pcancel').onclick=function(){$('pmodal').classList.remove('on')};
+$('pok').onclick=function(){var o=$('pold').value,a=$('pnew').value,b=$('pnew2').value;
+ if(hp(USER.id,o)!==USER.h){$('perr').textContent='Current password is wrong';return}
+ if(a.length<4){$('perr').textContent='New password must be at least 4 characters';return}
+ if(a!==b){$('perr').textContent='The two new passwords do not match';return}
+ var u=findU(USER.id);u.h=hp(u.id,a);USER=u;$('pmodal').classList.remove('on');logEv('Password','Changed own password');usersChanged()};
+$('lbtn').onclick=function(){if(dirty&&!confirm('You have unapplied changes. Log out and lose them?'))return;logEv('Logout','Signed out');doLogout('')};
+$('lgo').onclick=doLogin;
+$('lpw').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+$('lid').addEventListener('keydown',function(e){if(e.key==='Enter')$('lpw').focus()});
+$('lload').onclick=function(){$('lfile').click()};
+$('lfile').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){var n=mergeIn(r.result),e=$('lerr');
+ if(n<0){e.style.color='#dc2626';e.textContent='That file is not a dashboard data file'}else{e.style.color='#15803d';e.textContent='Data file loaded \u2713 \u2014 now sign in.';updHint()}};r.readAsText(f)};
+loadUsers();applyRole();
+setTimeout(function(){$('lid').focus()},100);
+/* ===== Activity history (Admin sees everything) ===== */
+var FL={title:'Dashboard title',sub:'Subtitle',badge:'Badge text',eq:'Equipment name',aid:'Asset ID',etype:'Equipment type',area:'Area / Line',crit:'Criticality',owner:'Owner',yr:'Year label',foot:'Footer',tm:'MTBF target',tr:'MTTR target',tp:'PM target',tc:'Cost target',to:'OEE target',oo:'OEE (manual)',pw:'Planned work %'};
+var MC=['Run hrs','Breakdown hrs','PM %','Cost k\u20ac','Freq'],HT=null;
+function ml(i){return 'M'+ser(i)+' \u2014 '+((S[i]&&S[i].eq)||'')}
+function loadHist(){try{var a=JSON.parse(localStorage.getItem('mdash_hist')||'[]');if(Array.isArray(a))HIST=a}catch(e){}}
+function saveHist(){try{localStorage.setItem('mdash_hist',JSON.stringify(HIST))}catch(e){}}
+function scheduleFlush(){clearTimeout(HT);HT=setTimeout(flushHist,1500)}
+function flushHist(){if(!FH||!HDIRTY)return;if(BUSY){HT=setTimeout(flushHist,1500);return}BUSY=true;writeFile().then(function(){BUSY=false;HDIRTY=false},function(){BUSY=false})}
+function logEv(act,det,mach,chg,who){
+ var e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),u:who||(USER?USER.id:'-'),n:USER?USER.n:'',r:ROLE?RL[ROLE].l:'\u2014',a:act,d:det||'',m:(typeof mach==='number'?ml(mach):mach)||'',c:chg||null};
+ HIST.push(e);if(HIST.length>5000)HIST=HIST.slice(-5000);saveHist();HDIRTY=true;scheduleFlush();
+ if($('hmodal').classList.contains('on'))renderHist(true)}
+function mergeHist(a){var seen={},add=0;HIST.forEach(function(e){seen[e.id]=1});
+ a.forEach(function(e){if(e&&e.id&&!seen[e.id]){HIST.push(e);seen[e.id]=1;add++}});
+ if(add){HIST.sort(function(x,y){return x.t-y.t});if(HIST.length>5000)HIST=HIST.slice(-5000);saveHist();if($('hmodal').classList.contains('on'))renderHist(true)}}
+function dtN(e){return {d:e.d||'',r:e.r||'',k:e.k||e.c||'',b:String(e.b!==undefined&&e.b!==''?e.b:(e.h===undefined?'':e.h))}}
+function dtS(e){e=dtN(e);return (e.d||'no date')+' | '+(e.r||'-')+' | '+(e.k||'-')+' | '+(e.b||0)+' h'}
+function acS(a){return (a.i||'-')+' / '+(a.a||'-')+' / '+(a.o||'-')+' / '+(a.s||'-')}
+function setDiff(o,n,lab,fn){var c=[],m={},k;o.forEach(function(x){k=fn(x);m[k]=(m[k]||0)-1});n.forEach(function(x){k=fn(x);m[k]=(m[k]||0)+1});
+ Object.keys(m).forEach(function(k){var d=m[k];for(var i=0;i<Math.abs(d);i++)c.push(lab+(d>0?' added: ':' removed: ')+k)});return c}
+function diffS(a,b){var c=[];if(!a||!b)return c;
+ FIDS.forEach(function(f){var x=a[f]===undefined?'':String(a[f]),y=b[f]===undefined?'':String(b[f]);if(x!==y)c.push(FL[f]+': '+(x||'(blank)')+' \u2192 '+(y||'(blank)'))});
+ b.m.forEach(function(r,i){var p=a.m[i]||[];for(var j=0;j<5;j++)if((+p[j]||0)!==(+r[j]||0))c.push(M[i]+' '+MC[j]+': '+(+p[j]||0)+' \u2192 '+(+r[j]||0))});
+ c=c.concat(setDiff(a.causes||[],b.causes||[],'Downtime',dtS),setDiff(a.acts||[],b.acts||[],'Action',acS));
+ if((a.photo||'')!==(b.photo||''))c.push('Machine photo changed');
+ return c}
+function logChange(pv,nx,i,act){var c=diffS(pv,nx),n=c.length;if(!n)return;if(n>60)c=c.slice(0,60).concat(['\u2026 +'+(n-60)+' more change(s)']);logEv(act,n+' change(s)',i,c)}
+function fmtT(t){var d=new Date(t),p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+function histFiltered(){var u=$('hu').value,a=$('ha').value,m=$('hm').value,q=$('hq').value.trim().toLowerCase();
+ return HIST.filter(function(e){if(u&&e.u!==u)return false;if(a&&e.a!==a)return false;if(m&&e.m!==m)return false;
+  if(q&&(e.u+' '+e.n+' '+e.a+' '+e.m+' '+e.d+' '+(e.c||[]).join(' ')).toLowerCase().indexOf(q)<0)return false;return true}).sort(function(x,y){return y.t-x.t})}
+function hopt(id,key,all){var s=$(id),v=s.value,seen={},l=[];HIST.forEach(function(e){var x=e[key];if(x&&!seen[x]){seen[x]=1;l.push(x)}});l.sort();
+ s.innerHTML='<option value="">'+all+'</option>'+l.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');s.value=seen[v]?v:''}
+function renderHist(full){if(!can('users'))return;
+ if(full){hopt('hu','u','All users');hopt('ha','a','All actions');hopt('hm','m','All machines')}
+ var L=histFiltered(),sh=L.slice(0,500);
+ $('hinfo').textContent=L.length+' of '+HIST.length+' entries'+(L.length>500?' \u2014 showing the newest 500 (use the filters, or download the CSV for all)':'');
+ $('hlist').innerHTML='<table class="sh"><tr><th>Time</th><th>User</th><th>Level</th><th>Action</th><th>Machine</th><th>Details</th></tr>'+(sh.length?sh.map(function(e){
+  var det=e.c&&e.c.length?'<details><summary>'+esc(e.d)+'</summary><ul style="margin:4px 0 0;padding-left:16px">'+e.c.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>':esc(e.d);
+  return '<tr><td>'+fmtT(e.t)+'</td><td><b>'+esc(e.u)+'</b>'+(e.n&&e.n!==e.u?' <span style="color:var(--mu)">('+esc(e.n)+')</span>':'')+'</td><td>'+esc(e.r)+'</td><td>'+esc(e.a)+'</td><td>'+esc(e.m)+'</td><td style="white-space:normal;min-width:260px">'+det+'</td></tr>'}).join(''):'<tr><td colspan="6">No history yet.</td></tr>')+'</table>'}
+$('hbtn').onclick=function(){if(!can('users'))return;renderHist(true);$('hmodal').classList.add('on')};
+$('hclose').onclick=function(){$('hmodal').classList.remove('on')};
+['hu','ha','hm'].forEach(function(i){$(i).onchange=function(){renderHist(false)}});
+$('hq').oninput=function(){renderHist(false)};
+$('hcsv').onclick=function(){if(!can('users'))return;var q=function(v){return '"'+String(v===undefined||v===null?'':v).replace(/"/g,'""')+'"'};
+ var rows=[['Time','User','Name','Level','Action','Machine','Details','Changes']].concat(histFiltered().map(function(e){return [fmtT(e.t),e.u,e.n,e.r,e.a,e.m,e.d,(e.c||[]).join(' | ')]}));
+ dl(new Blob(['\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\r\n')],{type:'text/csv;charset=utf-8'}),'maintenance-history-'+new Date().toISOString().slice(0,10)+'.csv')};
+loadHist();
+</script>
+</body></html>

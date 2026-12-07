@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f4f5fa;
+  --surface-dark: #14112e;
+  --accent-lime: #c7e84a;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 8% 12%, rgba(199, 210, 254, 0.42) 0px, transparent 48%),
+    radial-gradient(at 90% 10%, rgba(209, 250, 229, 0.36) 0px, transparent 44%),
+    radial-gradient(at 55% 92%, rgba(254, 243, 199, 0.32) 0px, transparent 48%);
+  background-attachment: fixed;
+  color: #181826;
+  min-height: 100vh;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(20, 17, 46, 0.06);
+  box-shadow: 0 8px 30px rgba(20, 17, 46, 0.045);
+}
+
+.dark-bento-card {
+  background: linear-gradient(135deg, #14112e 0%, #1d1742 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 20px 45px rgba(20, 17, 46, 0.18);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 17, 46, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 17, 46, 0.3);
+}
