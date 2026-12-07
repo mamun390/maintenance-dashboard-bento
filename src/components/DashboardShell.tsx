@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import html2canvas from "html2canvas";
-import { ChevronDown, Download, FileSpreadsheet, Radio, Shield } from "lucide-react";
+import { ChevronDown, Download, FileJson, FileSpreadsheet, Radio, Shield, Upload } from "lucide-react";
 import { hasPermission, ROLE_LABELS } from "@/lib/kpi-engine";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
@@ -242,6 +242,32 @@ export function DashboardShell({
     broadcastLiveSync();
   };
 
+  const headerImportRef = useRef<HTMLInputElement | null>(null);
+
+  const handleHeaderImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await fetch("/api/import/json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || "Import failed");
+      await fetchCategories();
+      await fetchFleetAndDetail(selectedId);
+      if (activeTab === "data-sheet") await fetchAllMachineDetails();
+      broadcastLiveSync();
+      notify(`Imported ${json.updatedMachines} machine(s) from "${file.name}"`, "ok");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Invalid JSON data file", "err");
+    }
+  };
+
   const handleExportPng = async (captureMode: "classic" | "bento" = "classic") => {
     const targetId =
       captureMode === "bento" && document.getElementById("bento-capture-area")
@@ -434,8 +460,33 @@ export function DashboardShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {hasPermission(user.role, "imp") && (
+              <>
+                <input
+                  ref={headerImportRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleHeaderImportJson}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => headerImportRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+                  title="Upload / Import a V20 .json data file into Supabase Cloud"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Import JSON
+                </button>
+              </>
+            )}
             {hasPermission(user.role, "export") && (
               <>
+                <a
+                  href="/api/export/json"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-slate-50"
+                >
+                  <FileJson className="h-3.5 w-3.5 text-indigoAccent" /> Export JSON
+                </a>
                 <a
                   href="/api/export/xlsx"
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-slate-50"
