@@ -353,6 +353,40 @@ function MachineSheetDetail({
           </div>
         </div>
       </div>
+
+      <div className="glass-card rounded-bento p-5">
+        <h3 className="mb-3 text-sm font-bold text-ink">
+          Action Focus &amp; Plan ({machine.actionPlans.length})
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-[11px] uppercase text-muted">
+                <th className="py-1.5 pr-3">Issue / Item</th>
+                <th className="py-1.5 pr-3">Action</th>
+                <th className="py-1.5 pr-3">Owner</th>
+                <th className="py-1.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {machine.actionPlans.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-3 text-muted">(no entries)</td>
+                </tr>
+              ) : (
+                machine.actionPlans.map((a) => (
+                  <tr key={a.id}>
+                    <td className="py-1.5 pr-3 font-semibold">{a.issueItem}</td>
+                    <td className="py-1.5 pr-3">{a.actionText}</td>
+                    <td className="py-1.5 pr-3">{a.owner}</td>
+                    <td className="py-1.5 font-bold">{a.status}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
