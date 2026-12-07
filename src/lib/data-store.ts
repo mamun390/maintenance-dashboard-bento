@@ -125,8 +125,12 @@ export const dataStore = {
         });
         return null;
       }
-      await sb.auth.admin.updateUserById(profile.id, { password });
-      await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", profile.id);
+      if (password.length >= 6) {
+        const { error: upErr } = await sb.auth.admin.updateUserById(profile.id, { password });
+        if (!upErr) {
+          await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", profile.id);
+        }
+      }
     } else {
       const anon = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -171,8 +175,16 @@ export const dataStore = {
     const verified = await this.authenticate(actor.loginId, currentPassword);
     if (!verified) return false;
     const sb = getSupabaseAdmin();
-    await sb.auth.admin.updateUserById(actor.id, { password: newPassword });
-    await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", actor.id);
+    if (newPassword.length >= 6) {
+      const { error: upErr } = await sb.auth.admin.updateUserById(actor.id, { password: newPassword });
+      if (upErr) throw new Error(upErr.message);
+      await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", actor.id);
+    } else {
+      await sb
+        .from("profiles")
+        .update({ legacy_sha256_hash: hashLegacyV20Password(actor.loginId, newPassword) })
+        .eq("id", actor.id);
+    }
     await sbAudit(actor, "Password", "Changed own password");
     return true;
   },
@@ -598,9 +610,13 @@ export const dataStore = {
     if (!isSupabaseConfigured()) return localStore.createUser(input, actor);
     const sb = getSupabaseAdmin();
     const id = input.loginId.trim().toLowerCase();
+    const useLegacyShortPw = input.password.length < 6;
+    const authPassword = useLegacyShortPw
+      ? `tmp_${Math.random().toString(36).slice(2)}${Date.now()}`
+      : input.password;
     const { data: created, error } = await sb.auth.admin.createUser({
       email: internalEmailFor(id),
-      password: input.password,
+      password: authPassword,
       email_confirm: true,
     });
     if (error || !created.user) throw new Error(error?.message || "Failed to create auth user");
@@ -609,6 +625,7 @@ export const dataStore = {
       login_id: id,
       full_name: input.fullName.trim() || id,
       role: input.role,
+      legacy_sha256_hash: useLegacyShortPw ? hashLegacyV20Password(id, input.password) : null,
     });
     if (profErr) throw new Error(profErr.message);
     await sbAudit(actor, "User admin", `Created user "${id}" as ${input.role}`);
@@ -629,8 +646,16 @@ export const dataStore = {
       await sbAudit(actor, "User admin", `Level of "${target.login_id}": ${target.role} → ${patch.role}`);
     }
     if (patch.password) {
-      await sb.auth.admin.updateUserById(targetId, { password: patch.password });
-      await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", targetId);
+      if (patch.password.length >= 6) {
+        const { error: upErr } = await sb.auth.admin.updateUserById(targetId, { password: patch.password });
+        if (upErr) throw new Error(upErr.message);
+        await sb.from("profiles").update({ legacy_sha256_hash: null }).eq("id", targetId);
+      } else {
+        await sb
+          .from("profiles")
+          .update({ legacy_sha256_hash: hashLegacyV20Password(String(target.login_id), patch.password) })
+          .eq("id", targetId);
+      }
       await sbAudit(actor, "User admin", `Password reset for "${target.login_id}"`);
     }
     return {
