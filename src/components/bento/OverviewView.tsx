@@ -217,9 +217,14 @@ export function OverviewView({
                   className="h-full w-full rounded-xl object-contain"
                 />
               ) : (
-                <div className="flex flex-col items-center gap-1.5 text-white/50">
-                  <Camera className="h-7 w-7" />
-                  <span className="text-[11px]">No machine photo</span>
+                <div className="flex flex-col items-center gap-1 text-white/60">
+                  <svg width="130" height="65" viewBox="0 0 300 150">
+                    <rect x="20" y="30" width="260" height="90" rx="10" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)" strokeWidth="3" />
+                    <rect x="80" y="45" width="40" height="60" rx="4" fill="#C7E84A" opacity=".85" />
+                    <circle cx="150" cy="75" r="20" fill="rgba(255,255,255,0.5)" />
+                    <rect x="190" y="50" width="70" height="50" rx="4" fill="rgba(255,255,255,0.25)" />
+                  </svg>
+                  <span className="text-[10px]">No machine photo</span>
                 </div>
               )}
             </div>
@@ -393,6 +398,81 @@ export function OverviewView({
             </div>
           )}
         </div>
+
+        {/* Top Downtime Causes (Top 5) + Legend + Footer */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="glass-card rounded-bento p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-ink">
+                  Top Downtime Causes ({machine.yearLabel} YTD — {s.totalDowntimeHrs.toFixed(2)} hrs)
+                </h3>
+                <p className="text-xs text-muted">Top 5 breakdown categories</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onGoToTab("analytics")}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-ink hover:bg-slate-200"
+              >
+                Full Pareto <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {activeCauses.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 p-4 text-center text-xs text-muted">
+                No downtime recorded yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {activeCauses.slice(0, 5).map((c, idx) => {
+                  const maxH = activeCauses[0]?.hours || 1;
+                  const colors = ["#DC2626", "#EA580C", "#F59E0B", "#6366F1", "#5CB8A6"];
+                  return (
+                    <div key={c.name} className="space-y-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">{c.name}</span>
+                        <span className="tabular-nums text-muted">
+                          <b className="text-ink">{c.hours.toFixed(2)}h</b> ({c.pctOfTotal}% • Cum {c.cumulativePct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(4, (c.hours / maxH) * 100)}%`,
+                            backgroundColor: colors[idx % colors.length],
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="glass-card flex flex-col justify-between rounded-bento p-5">
+            <div>
+              <h3 className="mb-3 text-sm font-bold text-ink">KPI Status Legend</h3>
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" />
+                  <span><b>On Track</b> — Meeting or exceeding target</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
+                  <span><b>Watch</b> — Within threshold / monitor closely</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
+                  <span><b>Action</b> — Below target / immediate focus</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-3 text-[11px] text-muted">
+              {machine.footerText}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Right Utility Rail (Matches V15 Bento Right Rail) */}
@@ -511,6 +591,81 @@ export function OverviewView({
               <Cpu className="h-3.5 w-3.5" /> Open Full Data Entry
             </button>
           )}
+        </div>
+
+        {/* Top Downtime Causes (Top 5) + Legend + Footer */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="glass-card rounded-bento p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-ink">
+                  Top Downtime Causes ({machine.yearLabel} YTD — {s.totalDowntimeHrs.toFixed(2)} hrs)
+                </h3>
+                <p className="text-xs text-muted">Top 5 breakdown categories</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onGoToTab("analytics")}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-ink hover:bg-slate-200"
+              >
+                Full Pareto <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {activeCauses.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 p-4 text-center text-xs text-muted">
+                No downtime recorded yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {activeCauses.slice(0, 5).map((c, idx) => {
+                  const maxH = activeCauses[0]?.hours || 1;
+                  const colors = ["#DC2626", "#EA580C", "#F59E0B", "#6366F1", "#5CB8A6"];
+                  return (
+                    <div key={c.name} className="space-y-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">{c.name}</span>
+                        <span className="tabular-nums text-muted">
+                          <b className="text-ink">{c.hours.toFixed(2)}h</b> ({c.pctOfTotal}% • Cum {c.cumulativePct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(4, (c.hours / maxH) * 100)}%`,
+                            backgroundColor: colors[idx % colors.length],
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="glass-card flex flex-col justify-between rounded-bento p-5">
+            <div>
+              <h3 className="mb-3 text-sm font-bold text-ink">KPI Status Legend</h3>
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" />
+                  <span><b>On Track</b> — Meeting or exceeding target</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
+                  <span><b>Watch</b> — Within threshold / monitor closely</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
+                  <span><b>Action</b> — Below target / immediate focus</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-3 text-[11px] text-muted">
+              {machine.footerText}
+            </div>
+          </div>
         </div>
       </div>
     </div>

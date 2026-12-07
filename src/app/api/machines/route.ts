@@ -2,9 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiError, requireAuth } from "@/lib/api-auth";
 import { dataStore } from "@/lib/data-store";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const auth = await requireAuth();
   if ("response" in auth) return auth.response;
+  const includeDetails = req.nextUrl.searchParams.get("details") === "1";
+  if (includeDetails) {
+    const machineDetails = await dataStore.listAllMachineDetails();
+    return NextResponse.json({
+      machines: machineDetails.map(({ monthly: _m, downtimeEvents: _d, actionPlans: _a, ...rest }) => rest),
+      machineDetails,
+    });
+  }
   const machines = await dataStore.listMachines();
   return NextResponse.json({ machines });
 }

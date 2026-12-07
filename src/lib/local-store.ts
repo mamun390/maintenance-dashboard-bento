@@ -947,4 +947,55 @@ export const localStore = {
       C: snap.C,
     };
   },
+
+  importV20Snapshot(incoming: V20Snapshot, actor: UserProfile): { updatedMachines: number } {
+    if (!incoming || !Array.isArray(incoming.S) || incoming.S.length === 0) {
+      throw new Error("That file is not a valid dashboard data file.");
+    }
+    const snap = readSnapshot();
+    if (incoming.C && typeof incoming.C === "object") {
+      if (!snap.C) snap.C = {};
+      for (const [slug, val] of Object.entries(incoming.C)) {
+        if (val && typeof val.n === "string" && (!snap.C[slug] || (val.t || 0) > (snap.C[slug].t || 0))) {
+          snap.C[slug] = { n: val.n, t: val.t || Date.now(), d: val.d ? 1 : 0 };
+        }
+      }
+    }
+    if (Array.isArray(incoming.U) && incoming.U.length > 0 && (incoming.uts || 0) > (snap.uts || 0)) {
+      snap.U = incoming.U;
+      snap.uts = incoming.uts;
+    }
+    if (Array.isArray(incoming.H) && incoming.H.length > 0) {
+      if (!snap.H) snap.H = [];
+      const seen = new Set(snap.H.map((h) => h.id));
+      for (const h of incoming.H) {
+        if (h?.id && !seen.has(h.id)) {
+          snap.H.push(h);
+          seen.add(h.id);
+        }
+      }
+      snap.H.sort((a, b) => a.t - b.t);
+      if (snap.H.length > 5000) snap.H = snap.H.slice(-5000);
+    }
+    let updatedMachines = 0;
+    incoming.S.forEach((r, i) => {
+      if (!r || !Array.isArray(r.m) || r.m.length === 0) return;
+      if (i >= snap.S.length) {
+        snap.S.push(r);
+        updatedMachines++;
+      } else if ((r.ts || 0) > (snap.S[i]?.ts || 0)) {
+        snap.S[i] = r;
+        updatedMachines++;
+      }
+    });
+    appendLocalAudit(snap, {
+      actorLoginId: actor.loginId,
+      actorName: actor.fullName,
+      actorRole: actor.role,
+      action: "Import",
+      details: `Imported ${updatedMachines} machine(s) from JSON snapshot`,
+    });
+    writeSnapshot(snap, "import");
+    return { updatedMachines };
+  },
 };

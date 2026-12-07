@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import html2canvas from "html2canvas";
-import { Download, FileSpreadsheet, Radio, Shield } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, Radio, Shield } from "lucide-react";
 import { hasPermission, ROLE_LABELS } from "@/lib/kpi-engine";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
@@ -13,6 +13,7 @@ import type {
 } from "@/lib/types";
 import { AdminView } from "./bento/AdminView";
 import { AnalyticsView } from "./bento/AnalyticsView";
+import { ClassicReportCanvas } from "./bento/ClassicReportCanvas";
 import { DataEntryView } from "./bento/DataEntryView";
 import { DataSheetView } from "./bento/DataSheetView";
 import { FleetView } from "./bento/FleetView";
@@ -35,13 +36,21 @@ export function DashboardShell({
   const [mode, setMode] = useState<"supabase" | "local">(initialMode);
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [machines, setMachines] = useState<MachineWithSummary[]>([]);
+  const [machineDetails, setMachineDetails] = useState<MachineDetail[]>([]);
   const [selectedId, setSelectedId] = useState<number>(1);
   const selectedIdRef = React.useRef<number>(1);
   selectedIdRef.current = selectedId;
+
   const [activeMachine, setActiveMachine] = useState<MachineDetail | null>(null);
   const [categories, setCategories] = useState<DowntimeCategory[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(initialUser));
   const [syncPulse, setSyncPulse] = useState<string>("Live • Synced");
+
+  // Session Status Log (matching V20 bottom notification log)
+  const [statusLogs, setStatusLogs] = useState<
+    { time: string; msg: string; tone: "ok" | "warn" | "err" }[]
+  >([]);
+  const [logOpen, setLogOpen] = useState(false);
 
   // Login form state
   const [loginId, setLoginId] = useState("");
@@ -61,6 +70,8 @@ export function DashboardShell({
 
   const notify = useCallback(
     (msg: string, tone: "ok" | "warn" | "err" = "ok") => {
+      const time = new Date().toLocaleTimeString();
+      setStatusLogs((prev) => [{ time, msg, tone }, ...prev].slice(0, 30));
       setToast({ msg, tone });
       setTimeout(() => {
         setToast((prev) => (prev?.msg === msg ? null : prev));
@@ -104,6 +115,15 @@ export function DashboardShell({
     [fetchMachineDetail]
   );
 
+  const fetchAllMachineDetails = useCallback(async () => {
+    const res = await fetch("/api/machines?details=1");
+    if (res.ok) {
+      const json = await res.json();
+      setMachineDetails(json.machineDetails || []);
+      if (json.machines) setMachines(json.machines);
+    }
+  }, []);
+
   // Initial load once logged in
   useEffect(() => {
     if (!user) return;
@@ -112,6 +132,13 @@ export function DashboardShell({
       () => setLoading(false)
     );
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load all machine details when opening Data Sheet
+  useEffect(() => {
+    if (user && activeTab === "data-sheet") {
+      fetchAllMachineDetails();
+    }
+  }, [user, activeTab, fetchAllMachineDetails]);
 
   const realtimeChannelRef = React.useRef<ReturnType<
     NonNullable<ReturnType<typeof getSupabaseBrowserClient>>["channel"]
@@ -130,6 +157,7 @@ export function DashboardShell({
           setSyncPulse("Live • Updated");
           fetchCategories();
           fetchFleetAndDetail(selectedIdRef.current);
+          notify("Updated live from another session", "ok");
           setTimeout(() => setSyncPulse("Live • Synced"), 2500);
         }).subscribe();
         realtimeChannelRef.current = ch;
@@ -157,7 +185,7 @@ export function DashboardShell({
     return () => {
       es.close();
     };
-  }, [user, mode, fetchCategories, fetchFleetAndDetail]);
+  }, [user, mode, fetchCategories, fetchFleetAndDetail, notify]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,6 +220,7 @@ export function DashboardShell({
     setUser(null);
     setActiveMachine(null);
     setMachines([]);
+    setMachineDetails([]);
   };
 
   const handleSelectMachine = async (id: number) => {
@@ -213,22 +242,30 @@ export function DashboardShell({
     broadcastLiveSync();
   };
 
-  const handleExportPng = async () => {
-    const el = document.getElementById("bento-capture-area");
+  const handleExportPng = async (captureMode: "classic" | "bento" = "classic") => {
+    const targetId =
+      captureMode === "bento" && document.getElementById("bento-capture-area")
+        ? "bento-capture-area"
+        : "classic-report-capture";
+    const el = document.getElementById(targetId);
     if (!el) return;
     try {
-      notify("Generating high-DPI PNG...", "ok");
+      notify(
+        `Generating ${captureMode === "classic" ? "1-Page Report" : "Bento"} PNG...`,
+        "ok"
+      );
       const canvas = await html2canvas(el, {
         scale: 2,
-        backgroundColor: "#F4F5FA",
+        backgroundColor: targetId === "classic-report-capture" ? "#f1f5f9" : "#F4F5FA",
         useCORS: true,
       });
       const url = canvas.toDataURL("image/png");
       setPngModalUrl(url);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `dashboard-${activeMachine?.assetId || "machine"}.png`;
+      a.download = `dashboard-${activeMachine?.assetId || "machine"}-${captureMode}.png`;
       a.click();
+      notify("PNG dashboard saved to Downloads", "ok");
     } catch {
       notify("PNG generation failed", "err");
     }
@@ -319,21 +356,64 @@ export function DashboardShell({
 
       <main className="mx-auto max-w-[1440px] space-y-5 p-4 md:p-6">
         {/* Top Utility Header */}
-        <header className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-3.5">
+        <header className="glass-card relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <h1 className="text-base font-extrabold tracking-tight text-ink">
                 Maintenance Operations
               </h1>
-              <div className="flex items-center gap-2 text-[11px] text-muted">
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+              <div className="relative flex items-center gap-2 text-[11px] text-muted">
+                <button
+                  type="button"
+                  onClick={() => setLogOpen((o) => !o)}
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                  title="View session status log"
+                >
                   <Radio className="h-3 w-3 animate-pulse" />
                   {syncPulse}
-                </span>
+                  <ChevronDown className="h-3 w-3" />
+                </button>
                 <span>•</span>
                 <span>
                   {user.fullName} ({ROLE_LABELS[user.role]})
                 </span>
+
+                {logOpen && (
+                  <div className="absolute left-0 top-7 z-40 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                    <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-ink">
+                      <span>Session Status Log ({statusLogs.length})</span>
+                      <button
+                        type="button"
+                        onClick={() => setLogOpen(false)}
+                        className="text-muted hover:text-ink"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="max-h-48 space-y-1.5 overflow-y-auto text-[11px]">
+                      {statusLogs.length === 0 ? (
+                        <div className="text-muted">No session events yet.</div>
+                      ) : (
+                        statusLogs.map((l, idx) => (
+                          <div key={idx} className="flex gap-2">
+                            <span className="shrink-0 text-muted tabular-nums">{l.time}</span>
+                            <span
+                              className={
+                                l.tone === "err"
+                                  ? "text-rose-600"
+                                  : l.tone === "warn"
+                                  ? "text-amber-600"
+                                  : "text-emerald-700"
+                              }
+                            >
+                              {l.msg}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -365,11 +445,21 @@ export function DashboardShell({
                 </a>
                 <button
                   type="button"
-                  onClick={handleExportPng}
+                  onClick={() => handleExportPng("classic")}
                   className="inline-flex items-center gap-1.5 rounded-full bg-midnight px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-midnightLight"
+                  title="Generate 1-Page Executive Report PNG (all charts & tables)"
                 >
-                  <Download className="h-3.5 w-3.5" /> PNG
+                  <Download className="h-3.5 w-3.5" /> Report PNG
                 </button>
+                {activeTab === "overview" && (
+                  <button
+                    type="button"
+                    onClick={() => handleExportPng("bento")}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-slate-50"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Bento PNG
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -407,7 +497,7 @@ export function DashboardShell({
                 onOpenLogDowntime={() => setDtDrawerOpen(true)}
                 onOpenAddAction={() => setActDrawerOpen(true)}
                 onOpenTargets={() => setActiveTab("data-entry")}
-                onExportPng={handleExportPng}
+                onExportPng={(m) => handleExportPng(m)}
                 onGoToTab={(t) => setActiveTab(t)}
               />
             )}
@@ -438,9 +528,11 @@ export function DashboardShell({
                 }}
                 onCreatedMachine={async (newId) => {
                   await fetchFleetAndDetail(newId);
+                  broadcastLiveSync();
                 }}
                 onDeletedMachine={async () => {
                   await fetchFleetAndDetail();
+                  broadcastLiveSync();
                 }}
                 onNotify={notify}
               />
@@ -448,7 +540,19 @@ export function DashboardShell({
 
             {activeTab === "data-sheet" &&
               hasPermission(user.role, "export") && (
-                <DataSheetView machines={machines} />
+                <DataSheetView
+                  machines={machines}
+                  machineDetails={machineDetails}
+                  categories={categories}
+                  user={user}
+                  onImported={async () => {
+                    await fetchCategories();
+                    await fetchFleetAndDetail(selectedId);
+                    await fetchAllMachineDetails();
+                    broadcastLiveSync();
+                  }}
+                  onNotify={notify}
+                />
               )}
 
             {activeTab === "admin" && hasPermission(user.role, "users") && (
@@ -457,6 +561,13 @@ export function DashboardShell({
           </>
         )}
       </main>
+
+      {/* Off-screen Classic 900px 1-Page Executive Report Renderer for PNG Export */}
+      {activeMachine && (
+        <div className="pointer-events-none fixed left-[-9999px] top-0" aria-hidden="true">
+          <ClassicReportCanvas machine={activeMachine} categories={categories} />
+        </div>
+      )}
 
       {/* Slide-Over Input Drawers & Modals */}
       {activeMachine && (

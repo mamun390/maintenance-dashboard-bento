@@ -426,7 +426,25 @@ export const dataStore = {
       if (patch.owner !== undefined) updatePayload.owner = patch.owner;
       if (patch.yearLabel !== undefined) updatePayload.year_label = patch.yearLabel;
       if (patch.footerText !== undefined) updatePayload.footer_text = patch.footerText;
-      if (patch.photoUrl !== undefined) updatePayload.photo_path = patch.photoUrl;
+      if (patch.photoUrl !== undefined) {
+        if (!patch.photoUrl) {
+          updatePayload.photo_path = null;
+        } else if (patch.photoUrl.startsWith("data:image/")) {
+          const match = patch.photoUrl.match(/^data:image\/(\w+);base64,(.+)$/);
+          if (match) {
+            const ext = match[1] === "jpeg" ? "jpg" : match[1];
+            const buf = Buffer.from(match[2], "base64");
+            const storagePath = `machines/machine-${machineId}-${Date.now()}.${ext}`;
+            const { error: upErr } = await sb.storage
+              .from("machine-photos")
+              .upload(storagePath, buf, { contentType: `image/${match[1]}`, upsert: true });
+            if (upErr) throw new Error(upErr.message);
+            updatePayload.photo_path = storagePath;
+          }
+        } else {
+          updatePayload.photo_path = patch.photoUrl;
+        }
+      }
       if (patch.mtbfTarget !== undefined) updatePayload.mtbf_target = patch.mtbfTarget;
       if (patch.mttrTarget !== undefined) updatePayload.mttr_target = patch.mttrTarget;
       if (patch.pmTarget !== undefined) updatePayload.pm_target = patch.pmTarget;
@@ -772,5 +790,146 @@ export const dataStore = {
       })),
       C,
     };
+  },
+
+  async importV20Snapshot(
+    incoming: V20Snapshot,
+    actor: UserProfile
+  ): Promise<{ updatedMachines: number }> {
+    if (!isSupabaseConfigured()) {
+      return localStore.importV20Snapshot(incoming, actor);
+    }
+    if (!incoming || !Array.isArray(incoming.S) || incoming.S.length === 0) {
+      throw new Error("That file is not a valid dashboard data file.");
+    }
+    const sb = getSupabaseAdmin();
+    if (incoming.C && typeof incoming.C === "object") {
+      for (const [slug, val] of Object.entries(incoming.C)) {
+        if (!val || typeof val.n !== "string") continue;
+        await sb.from("downtime_categories").upsert(
+          {
+            slug: slug.toLowerCase().trim(),
+            name: val.n.trim(),
+            is_base: false,
+            deleted_at: val.d ? new Date().toISOString() : null,
+          },
+          { onConflict: "slug" }
+        );
+      }
+    }
+    const cats = await this.listCategories();
+    const catBySlug = new Map(cats.map((c) => [c.slug, c.id]));
+
+    let updatedMachines = 0;
+    for (let i = 0; i < incoming.S.length; i++) {
+      const r = incoming.S[i];
+      if (!r || !Array.isArray(r.m) || r.m.length === 0) continue;
+      const { data: existing } = await sb
+        .from("machines")
+        .select("id, updated_at")
+        .eq("legacy_slot_index", i)
+        .maybeSingle();
+
+      const existingTs = existing?.updated_at ? new Date(existing.updated_at).getTime() : 0;
+      if (existing && (r.ts || 0) <= existingTs) continue;
+
+      let photoPath: string | null = null;
+      if (r.photo && r.photo.startsWith("data:image/")) {
+        const match = r.photo.match(/^data:image\/(\w+);base64,(.+)$/);
+        if (match) {
+          const ext = match[1] === "jpeg" ? "jpg" : match[1];
+          const buf = Buffer.from(match[2], "base64");
+          const storagePath = `machines/slot-${i}.${ext}`;
+          await sb.storage
+            .from("machine-photos")
+            .upload(storagePath, buf, { contentType: `image/${match[1]}`, upsert: true });
+          photoPath = storagePath;
+        }
+      }
+
+      const { data: mRow } = await sb
+        .from("machines")
+        .upsert(
+          {
+            legacy_slot_index: i,
+            sort_order: i,
+            title: r.title || "Maintenance Dashboard",
+            subtitle: r.sub || "",
+            badge: r.badge || "",
+            equipment_name: r.eq || `Machine ${i + 1}`,
+            asset_id: r.aid || "",
+            equipment_type: r.etype || "",
+            area_line: r.area || "",
+            criticality: r.crit || "High",
+            owner: r.owner || "",
+            year_label: r.yr || "2026",
+            footer_text: r.foot || "Data source: SAP",
+            photo_path: photoPath,
+            mtbf_target: Number(r.tm) || 280,
+            mttr_target: Number(r.tr) || 2,
+            pm_target: Number(r.tp) || 90,
+            cost_target: Number(r.tc) || 35,
+            oee_target: Number(r.to) || 65,
+            oee_manual: r.oo !== undefined && r.oo !== "" && r.oo !== null ? Number(r.oo) : null,
+            planned_work_pct: Number(r.pw ?? 50),
+            is_added: Boolean(r.added || i >= 7),
+            deleted_at: r.del ? new Date(r.ts || Date.now()).toISOString() : null,
+            updated_by: actor.id,
+          },
+          { onConflict: "legacy_slot_index" }
+        )
+        .select("id")
+        .single();
+      if (!mRow) continue;
+      const machineId = Number(mRow.id);
+      const yr = parseInt(r.yr || "2026", 10) || 2026;
+      await sb.from("machine_monthly_metrics").upsert(
+        r.m.slice(0, 12).map((row, mIdx) => ({
+          machine_id: machineId,
+          year: yr,
+          month: mIdx + 1,
+          run_hrs: Number(row[0]) || 0,
+          breakdown_hrs: Number(row[1]) || 0,
+          pm_pct: Number(row[2]) || 0,
+          cost_keur: Number(row[3]) || 0,
+          freq: parseInt(String(row[4]), 10) || 0,
+          updated_by: actor.id,
+        })),
+        { onConflict: "machine_id,year,month" }
+      );
+      await sb.from("downtime_events").delete().eq("machine_id", machineId);
+      if (r.causes?.length) {
+        await sb.from("downtime_events").insert(
+          r.causes.map((c) => {
+            const slug = String(c.k || c.c || "").trim().toLowerCase();
+            return {
+              machine_id: machineId,
+              event_date: c.d && /^\d{4}-\d{2}-\d{2}$/.test(c.d) ? c.d : null,
+              reason: c.r || "",
+              category_id: slug ? catBySlug.get(slug) ?? null : null,
+              breakdown_hrs: parseFloat(String(c.b ?? c.h ?? 0)) || 0,
+              updated_by: actor.id,
+            };
+          })
+        );
+      }
+      await sb.from("action_plans").delete().eq("machine_id", machineId);
+      if (r.acts?.length) {
+        await sb.from("action_plans").insert(
+          r.acts.map((a, idx) => ({
+            machine_id: machineId,
+            issue_item: a.i || "",
+            action_text: a.a || "",
+            owner: a.o || "Maintenance",
+            status: a.s || "Ongoing",
+            sort_order: idx,
+            updated_by: actor.id,
+          }))
+        );
+      }
+      updatedMachines++;
+    }
+    await sbAudit(actor, "Import", `Imported ${updatedMachines} machine(s) from JSON snapshot`);
+    return { updatedMachines };
   },
 };

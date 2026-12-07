@@ -70,6 +70,8 @@ export function AdminView({
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [query, setQuery] = useState("");
   const [actionFilter, setActionFilter] = useState("");
+  const [userFilter, setUserFilter] = useState("");
+  const [machineFilter, setMachineFilter] = useState("");
   const [newUser, setNewUser] = useState({
     loginId: "",
     fullName: "",
@@ -162,8 +164,12 @@ export function AdminView({
   };
 
   const distinctActions = Array.from(new Set(logs.map((l) => l.action))).sort();
+  const distinctUsers = Array.from(new Set(logs.map((l) => l.actorLoginId).filter(Boolean))).sort();
+  const distinctMachines = Array.from(new Set(logs.map((l) => l.machineLabel).filter(Boolean))).sort();
   const filteredLogs = logs.filter((l) => {
+    if (userFilter && l.actorLoginId !== userFilter) return false;
     if (actionFilter && l.action !== actionFilter) return false;
+    if (machineFilter && l.machineLabel !== machineFilter) return false;
     if (query.trim()) {
       const hay = `${l.actorLoginId} ${l.actorName} ${l.action} ${l.machineLabel} ${l.details} ${(l.changes ?? []).join(" ")}`.toLowerCase();
       if (!hay.includes(query.trim().toLowerCase())) return false;
@@ -396,17 +402,19 @@ export function AdminView({
           </a>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_200px]">
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
-            <input
-              type="text"
-              placeholder="Search user, machine, field change..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs"
-            />
-          </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            value={userFilter}
+            onChange={(e) => setUserFilter(e.target.value)}
+            className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs"
+          >
+            <option value="">All users</option>
+            {distinctUsers.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
@@ -419,6 +427,28 @@ export function AdminView({
               </option>
             ))}
           </select>
+          <select
+            value={machineFilter}
+            onChange={(e) => setMachineFilter(e.target.value)}
+            className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs"
+          >
+            <option value="">All machines</option>
+            {distinctMachines.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
+            <input
+              type="text"
+              placeholder="Search user, machine, change..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs"
+            />
+          </div>
         </div>
 
         <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto text-xs">
