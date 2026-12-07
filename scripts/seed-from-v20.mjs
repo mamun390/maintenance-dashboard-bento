@@ -46,16 +46,19 @@ async function main() {
       if (created?.user) {
         userId = created.user.id;
       } else {
-        const { data: list } = await sb.auth.admin.listUsers();
+        const { data: list, error: lErr } = await sb.auth.admin.listUsers();
+        if (lErr) throw lErr;
         userId = list.users.find((x) => x.email === email)?.id;
       }
-      await sb.from("profiles").upsert({
+      if (!userId) throw new Error(`Could not resolve auth user id for ${loginId}`);
+      const { error: pErr } = await sb.from("profiles").upsert({
         id: userId,
         login_id: loginId,
         full_name: u.n || loginId,
         role: u.r || "view",
         legacy_sha256_hash: u.h,
       });
+      if (pErr) throw pErr;
     }
     userMap.set(loginId, userId);
   }
@@ -64,7 +67,7 @@ async function main() {
   // 2. Seed Custom Categories
   for (const [slug, val] of Object.entries(raw.C || {})) {
     if (!val || typeof val.n !== "string") continue;
-    await sb.from("downtime_categories").upsert(
+    const { error: cErr } = await sb.from("downtime_categories").upsert(
       {
         slug: slug.toLowerCase().trim(),
         name: val.n.trim(),
@@ -73,8 +76,12 @@ async function main() {
       },
       { onConflict: "slug" }
     );
+    if (cErr) throw cErr;
   }
-  const { data: allCats } = await sb.from("downtime_categories").select("id, slug");
+  const { data: allCats, error: catListErr } = await sb
+    .from("downtime_categories")
+    .select("id, slug");
+  if (catListErr) throw catListErr;
   const catIdBySlug = new Map((allCats || []).map((c) => [c.slug, c.id]));
   console.log(`Synced ${catIdBySlug.size} downtime categories.`);
 
@@ -190,7 +197,10 @@ async function main() {
     changes: h.c || null,
   }));
   if (histRows.length > 0) {
-    await sb.from("audit_logs").upsert(histRows, { onConflict: "legacy_event_id" });
+    const { error: hErr } = await sb
+      .from("audit_logs")
+      .upsert(histRows, { onConflict: "legacy_event_id" });
+    if (hErr) throw hErr;
   }
   console.log(`Synced ${histRows.length} audit log records. Done!`);
 }

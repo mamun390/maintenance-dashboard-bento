@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import html2canvas from "html2canvas";
 import { Download, FileSpreadsheet, Radio, Shield } from "lucide-react";
 import { hasPermission, ROLE_LABELS } from "@/lib/kpi-engine";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
   DowntimeCategory,
   MachineDetail,
@@ -112,9 +113,33 @@ export function DashboardShell({
     );
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Real-time live event subscription (SSE in local mode / polling fallback)
+  const realtimeChannelRef = React.useRef<ReturnType<
+    NonNullable<ReturnType<typeof getSupabaseBrowserClient>>["channel"]
+  > | null>(null);
+
+  // Real-time live event subscription (Supabase Broadcast on cloud, SSE locally)
   useEffect(() => {
     if (!user) return;
+    if (mode === "supabase") {
+      const sb = getSupabaseBrowserClient();
+      if (sb) {
+        const ch = sb.channel("maint-live-sync", {
+          config: { broadcast: { self: false } },
+        });
+        ch.on("broadcast", { event: "sync" }, () => {
+          setSyncPulse("Live • Updated");
+          fetchCategories();
+          fetchFleetAndDetail(selectedIdRef.current);
+          setTimeout(() => setSyncPulse("Live • Synced"), 2500);
+        }).subscribe();
+        realtimeChannelRef.current = ch;
+        return () => {
+          realtimeChannelRef.current = null;
+          sb.removeChannel(ch);
+        };
+      }
+    }
+
     const es = new EventSource("/api/events");
     es.onmessage = (ev) => {
       try {
@@ -132,7 +157,7 @@ export function DashboardShell({
     return () => {
       es.close();
     };
-  }, [user, fetchCategories, fetchFleetAndDetail]);
+  }, [user, mode, fetchCategories, fetchFleetAndDetail]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,9 +199,18 @@ export function DashboardShell({
     await fetchMachineDetail(id);
   };
 
+  const broadcastLiveSync = useCallback(() => {
+    realtimeChannelRef.current?.send({
+      type: "broadcast",
+      event: "sync",
+      payload: { ts: Date.now() },
+    });
+  }, []);
+
   const handleMachineMutated = async (updated: MachineDetail) => {
     setActiveMachine(updated);
     await fetchFleetAndDetail(updated.id);
+    broadcastLiveSync();
   };
 
   const handleExportPng = async () => {

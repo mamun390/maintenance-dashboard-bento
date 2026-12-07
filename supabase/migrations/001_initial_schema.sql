@@ -90,7 +90,7 @@ create table public.machines (
   pm_target numeric(6,2) not null default 90 check (pm_target >= 0 and pm_target <= 100),
   cost_target numeric(12,2) not null default 35 check (cost_target >= 0),
   oee_target numeric(6,2) not null default 65 check (oee_target >= 0 and oee_target <= 100),
-  oee_manual numeric(6,2) check (oee_manual is null or (oee_manual >= 0 and oee_manual <= 100)),
+  oee_manual numeric(6,2),
   planned_work_pct numeric(6,2) not null default 50 check (planned_work_pct >= 0 and planned_work_pct <= 100),
   is_added boolean not null default false,
   deleted_at timestamptz,
